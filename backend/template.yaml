@@ -1,0 +1,278 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Secret Santa, Sorted — AWS Lambda & Amazon API Gateway Backend (Member 3).
+  All Cognito IDs and DynamoDB table names are supplied as deployment parameters
+  coordinated with Member 2 and Member 4 (no hardcoded resource names).
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Description: Amplify frontend origin URL (or * for initial testing)
+  CognitoUserPoolId:
+    Type: String
+    Description: Amazon Cognito User Pool ID provided by Member 2
+  CognitoAppClientId:
+    Type: String
+    Description: Amazon Cognito App Client ID provided by Member 2
+  EventsTableName:
+    Type: String
+    Description: DynamoDB Events table name provided by Member 4
+  EventsInviteIndexName:
+    Type: String
+    Description: DynamoDB GSI name on Events.inviteCode provided by Member 4
+  ParticipantsTableName:
+    Type: String
+    Description: DynamoDB Participants table name provided by Member 4
+  ParticipantsByUserIndexName:
+    Type: String
+    Description: DynamoDB GSI name on Participants.userId provided by Member 4
+  WishlistsTableName:
+    Type: String
+    Description: DynamoDB Wishlists table name provided by Member 4
+  RestrictionsTableName:
+    Type: String
+    Description: DynamoDB Restrictions table name provided by Member 4
+  AssignmentsTableName:
+    Type: String
+    Description: DynamoDB Assignments table name provided by Member 4
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        NODE_ENV: production
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
+        COGNITO_APP_CLIENT_ID: !Ref CognitoAppClientId
+        EVENTS_TABLE_NAME: !Ref EventsTableName
+        EVENTS_INVITE_INDEX: !Ref EventsInviteIndexName
+        PARTICIPANTS_TABLE_NAME: !Ref ParticipantsTableName
+        PARTICIPANTS_BY_USER_INDEX: !Ref ParticipantsByUserIndexName
+        WISHLISTS_TABLE_NAME: !Ref WishlistsTableName
+        RESTRICTIONS_TABLE_NAME: !Ref RestrictionsTableName
+        ASSIGNMENTS_TABLE_NAME: !Ref AssignmentsTableName
+
+Resources:
+  SecretSantaHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuthorizer
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: '$request.header.Authorization'
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}'
+              audience:
+                - !Ref CognitoAppClientId
+
+  CreateEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/createEvent.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ParticipantsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events
+            Method: POST
+
+  GetEventsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getEvents.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events
+            Method: GET
+
+  JoinEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/joinEvent.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ParticipantsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events/join
+            Method: POST
+
+  GetParticipantsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getParticipants.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events/{eventId}/participants
+            Method: GET
+
+  SaveWishlistFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/saveWishlist.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WishlistsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /wishlist
+            Method: POST
+
+  GetWishlistFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getWishlist.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref WishlistsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /wishlist/{eventId}
+            Method: GET
+
+  SaveRestrictionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/saveRestrictions.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RestrictionsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /restrictions
+            Method: POST
+
+  GenerateAssignmentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/generateAssignments.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref RestrictionsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /assignments/generate
+            Method: POST
+
+  GetMyAssignmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getMyAssignment.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref WishlistsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref AssignmentsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /assignments/me
+            Method: GET
+
+  HandleParticipantDropoutFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/handleParticipantDropout.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref EventsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ParticipantsTableName
+        - DynamoDBReadPolicy:
+            TableName: !Ref RestrictionsTableName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentsTableName
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /participants/dropout
+            Method: POST
+
+Outputs:
+  ApiBaseUrl:
+    Description: Deployed API Gateway Base URL (provide this to Member 1 for js/api.js)
+    Value: !Sub 'https://${SecretSantaHttpApi}.execute-api.${AWS::Region}.amazonaws.com'

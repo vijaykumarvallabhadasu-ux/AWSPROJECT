@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Create and manage Secret Santa gift exchange events on Secret Santa, Sorted.">
+  <title>Event Management | Secret Santa, Sorted</title>
+
+  <!-- Google Fonts matching Homepage & Dashboard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Shared & Dashboard Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <a class="skip-link" href="#event-main">Skip to event management content</a>
+
+  <!-- Mobile Header Bar -->
+  <header class="mobile-topbar">
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebar-toggle"
+      aria-label="Open navigation sidebar"
+      aria-expanded="false"
+      aria-controls="dashboard-sidebar"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <a href="index.html" class="mobile-brand">
+      Secret Santa, <span class="brand-accent">Sorted</span>
+    </a>
+
+    <div class="user-chip" aria-label="Signed in user">
+      <span class="user-avatar" aria-hidden="true">AW</span>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand sidebar-brand" aria-label="Secret Santa, Sorted Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+              <path d="M12 8v13"></path>
+              <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+              <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+            </svg>
+          </span>
+          <span class="brand-text">Secret Santa, <span class="brand-accent">Sorted</span></span>
+        </a>
+
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="user-avatar user-avatar-lg" aria-hidden="true">AW</div>
+        <div>
+          <p class="sidebar-user-name">Alex Winter</p>
+          <p class="sidebar-user-role">Holiday Organizer</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Sidebar Menu">
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="event.html" class="sidebar-link is-active" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Event Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="#create-event-section" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+              <span>Create Event</span>
+            </a>
+          </li>
+          <li>
+            <a href="wishlist.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>My Wishlist</span>
+            </a>
+          </li>
+          <li>
+            <a href="result.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                <path d="M12 8v13"></path>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+              </svg>
+              <span>Secret Match</span>
+            </a>
+          </li>
+          <li>
+            <a href="profile.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>My Profile</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <button type="button" class="sidebar-link sidebar-logout" data-sidebar-action="logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Event Management Content -->
+    <main id="event-main" class="dashboard-main">
+      <!-- Page Banner -->
+      <section class="welcome-card" aria-labelledby="event-page-title">
+        <div class="welcome-glow" aria-hidden="true"></div>
+        <div class="welcome-content">
+          <span class="badge badge-gold">Event Management &bull; Sample Data</span>
+          <h1 id="event-page-title" class="welcome-title">Plan &amp; Manage Secret Santa Events</h1>
+          <p class="welcome-subtitle">
+            Set event dates, gift budgets, participant caps, and locations—or inspect active exchange details below.
+          </p>
+        </div>
+        <div class="welcome-actions">
+          <a href="dashboard.html" class="btn btn-gold btn-lg">Back to Dashboard</a>
+        </div>
+      </section>
+
+      <!-- Two-Column Management Workspace -->
+      <div class="event-management-grid">
+        <!-- Create Event Form Card -->
+        <section class="panel-section event-form-card" id="create-event-section" aria-labelledby="create-event-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="create-event-heading" class="panel-title">Create Event</h2>
+              <p class="panel-subtitle">Fill out the details below to launch a new holiday swap</p>
+            </div>
+            <span class="badge badge-red">New Exchange</span>
+          </div>
+
+          <div id="event-form-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+          <form id="event-management-form" class="event-form" novalidate>
+            <div class="form-group">
+              <label for="mgmt-event-name" class="form-label">Event Name</label>
+              <input
+                type="text"
+                id="mgmt-event-name"
+                name="eventName"
+                class="form-input"
+                placeholder="e.g., North Pole Winter Party"
+                aria-describedby="mgmt-event-name-error"
+                required
+              >
+              <p id="mgmt-event-name-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="mgmt-event-description" class="form-label">Event Description</label>
+              <textarea
+                id="mgmt-event-description"
+                name="eventDescription"
+                class="form-input"
+                rows="3"
+                placeholder="Share dress code, gift themes, or special holiday instructions..."
+                aria-describedby="mgmt-event-description-error"
+                required
+              ></textarea>
+              <p id="mgmt-event-description-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="mgmt-event-date" class="form-label">Event Date</label>
+                <input
+                  type="date"
+                  id="mgmt-event-date"
+                  name="eventDate"
+                  class="form-input"
+                  aria-describedby="mgmt-event-date-error"
+                  required
+                >
+                <p id="mgmt-event-date-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <label for="mgmt-exchange-date" class="form-label">Gift Exchange Date</label>
+                <input
+                  type="date"
+                  id="mgmt-exchange-date"
+                  name="exchangeDate"
+                  class="form-input"
+                  aria-describedby="mgmt-exchange-date-error"
+                  required
+                >
+                <p id="mgmt-exchange-date-error" class="field-error" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="mgmt-min-budget" class="form-label">Minimum Gift Budget ($)</label>
+                <input
+                  type="number"
+                  id="mgmt-min-budget"
+                  name="minBudget"
+                  class="form-input"
+                  min="1"
+                  step="1"
+                  placeholder="15"
+                  aria-describedby="mgmt-min-budget-error"
+                  required
+                >
+                <p id="mgmt-min-budget-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <label for="mgmt-max-budget" class="form-label">Maximum Gift Budget ($)</label>
+                <input
+                  type="number"
+                  id="mgmt-max-budget"
+                  name="maxBudget"
+                  class="form-input"
+                  min="1"
+                  step="1"
+                  placeholder="35"
+                  aria-describedby="mgmt-max-budget-error"
+                  required
+                >
+                <p id="mgmt-max-budget-error" class="field-error" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="mgmt-max-participants" class="form-label">Maximum Participants</label>
+                <input
+                  type="number"
+                  id="mgmt-max-participants"
+                  name="maxParticipants"
+                  class="form-input"
+                  min="3"
+                  max="500"
+                  step="1"
+                  placeholder="15"
+                  aria-describedby="mgmt-max-participants-error"
+                  required
+                >
+                <p id="mgmt-max-participants-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <label for="mgmt-event-location" class="form-label">Event Location</label>
+                <input
+                  type="text"
+                  id="mgmt-event-location"
+                  name="eventLocation"
+                  class="form-input"
+                  placeholder="e.g., Main Office Lounge / Zoom"
+                  aria-describedby="mgmt-event-location-error"
+                  required
+                >
+                <p id="mgmt-event-location-error" class="field-error" hidden></p>
+              </div>
+            </div>
+
+            <div class="event-form-actions">
+              <button type="button" id="cancel-event-form-btn" class="btn btn-outline-dark btn-lg">
+                Cancel
+              </button>
+              <button type="submit" class="btn btn-primary btn-lg">
+                Create Event
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Event Details Section -->
+        <section class="panel-section event-details-panel" id="event-details-section" aria-labelledby="event-details-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="event-details-heading" class="panel-title">Event Details</h2>
+              <p class="panel-subtitle">Select an exchange to inspect its full details</p>
+            </div>
+          </div>
+
+          <!-- Sample Event Switcher -->
+          <div class="event-selector-pills" id="sample-event-tabs" role="tablist" aria-label="Sample Events">
+            <!-- Populated dynamically by js/dashboard.js -->
+          </div>
+
+          <!-- Active Event Details Card -->
+          <div id="event-details-card" class="event-detail-card">
+            <!-- Populated dynamically by js/dashboard.js -->
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal="logout-modal"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Session</p>
+          <h2 id="logout-modal-title" class="modal-title">Sign Out?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="logout-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p class="logout-copy">
+        You will be returned to the login page. In production, this will end your AWS Cognito session.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" data-close-modal="logout-modal">Stay Signed In</button>
+        <a href="login.html" class="btn btn-primary">Confirm Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Shared & Dashboard/Event Scripts -->
+  <script src="js/main.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+</body>
+</html>

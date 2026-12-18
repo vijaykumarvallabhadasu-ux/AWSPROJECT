@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Manage your Secret Santa, Sorted profile, joined events, and account settings.">
+  <title>My Profile | Secret Santa, Sorted</title>
+
+  <!-- Google Fonts matching Homepage & Dashboard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Shared & Dashboard/Profile Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <a class="skip-link" href="#profile-main">Skip to profile content</a>
+
+  <!-- Mobile Header Bar -->
+  <header class="mobile-topbar">
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebar-toggle"
+      aria-label="Open navigation sidebar"
+      aria-expanded="false"
+      aria-controls="dashboard-sidebar"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <a href="index.html" class="mobile-brand">
+      Secret Santa, <span class="brand-accent">Sorted</span>
+    </a>
+
+    <div class="user-chip" aria-label="Signed in user">
+      <span class="user-avatar" id="topbar-user-avatar" aria-hidden="true">AW</span>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand sidebar-brand" aria-label="Secret Santa, Sorted Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+              <path d="M12 8v13"></path>
+              <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+              <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+            </svg>
+          </span>
+          <span class="brand-text">Secret Santa, <span class="brand-accent">Sorted</span></span>
+        </a>
+
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="user-avatar user-avatar-lg" id="sidebar-user-avatar" aria-hidden="true">AW</div>
+        <div>
+          <p class="sidebar-user-name" id="sidebar-user-name">Alex Winter</p>
+          <p class="sidebar-user-role">Holiday Organizer</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Sidebar Menu">
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="event.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Event Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="wishlist.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>My Wishlist</span>
+            </a>
+          </li>
+          <li>
+            <a href="result.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                <path d="M12 8v13"></path>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+              </svg>
+              <span>Secret Match</span>
+            </a>
+          </li>
+          <li>
+            <a href="profile.html" class="sidebar-link is-active" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>My Profile</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <button type="button" class="sidebar-link sidebar-logout" data-sidebar-action="logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Profile Content -->
+    <main id="profile-main" class="dashboard-main">
+      <!-- Profile Header Card with Picture Placeholder -->
+      <section class="welcome-card profile-hero-card" aria-labelledby="profile-page-title">
+        <div class="welcome-glow" aria-hidden="true"></div>
+        <div class="profile-hero-left">
+          <div class="profile-avatar-frame">
+            <div class="profile-avatar-placeholder" id="profile-avatar-preview" aria-label="Profile picture placeholder">
+              AW
+            </div>
+            <button type="button" class="avatar-badge-btn" id="avatar-upload-btn" title="Profile photo upload coming soon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+              <span class="sr-only">Change profile photo</span>
+            </button>
+          </div>
+
+          <div class="profile-hero-meta">
+            <span class="badge badge-gold">AWS Cognito Ready Profile</span>
+            <h1 id="profile-page-title" class="welcome-title profile-display-name">Alex Winter</h1>
+            <p class="welcome-subtitle" id="profile-display-email">alex.winter@example.com</p>
+          </div>
+        </div>
+
+        <div class="welcome-actions">
+          <button type="button" class="btn btn-gold btn-lg" id="edit-profile-btn">
+            Edit Profile
+          </button>
+        </div>
+      </section>
+
+      <!-- Two-Column Profile Grid -->
+      <div class="profile-grid">
+        <!-- Personal Details Form -->
+        <section class="panel-section" aria-labelledby="profile-details-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="profile-details-heading" class="panel-title">Profile Information</h2>
+              <p class="panel-subtitle">Manage your name, email, and optional phone number</p>
+            </div>
+            <span class="badge badge-green" id="profile-mode-badge">Read Only</span>
+          </div>
+
+          <div id="profile-form-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+          <!-- Prepared for future AWS Cognito updateUserAttributes integration -->
+          <form id="profile-form" class="event-form" data-auth-provider="aws-cognito" novalidate>
+            <div class="form-group">
+              <label for="profile-full-name" class="form-label">Full Name</label>
+              <input
+                type="text"
+                id="profile-full-name"
+                name="fullName"
+                class="form-input"
+                autocomplete="name"
+                aria-describedby="profile-name-error"
+                readonly
+                required
+              >
+              <p id="profile-name-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="profile-email" class="form-label">Email Address</label>
+              <input
+                type="email"
+                id="profile-email"
+                name="email"
+                class="form-input"
+                autocomplete="email"
+                aria-describedby="profile-email-error"
+                readonly
+                required
+              >
+              <p id="profile-email-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="profile-phone" class="form-label">Phone Number (Optional)</label>
+              <input
+                type="tel"
+                id="profile-phone"
+                name="phone"
+                class="form-input"
+                placeholder="+1 (555) 000-0000"
+                autocomplete="tel"
+                aria-describedby="profile-phone-hint profile-phone-error"
+                readonly
+              >
+              <p id="profile-phone-hint" class="field-hint">
+                Optional &mdash; used only for future SMS/Cognito verification notifications.
+              </p>
+              <p id="profile-phone-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="event-form-actions">
+              <button type="button" id="cancel-profile-btn" class="btn btn-outline-dark" hidden>
+                Cancel
+              </button>
+              <button type="submit" id="save-profile-btn" class="btn btn-primary btn-lg" disabled>
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Right Column: Joined Events & Account Settings -->
+        <div class="profile-side-stack">
+          <!-- Joined Events Section -->
+          <section class="panel-section" id="profile-joined-events" aria-labelledby="joined-events-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="joined-events-heading" class="panel-title">Joined Events</h2>
+                <p class="panel-subtitle">Exchanges you are participating in</p>
+              </div>
+              <a href="dashboard.html" class="auth-link auth-link-sm">View All</a>
+            </div>
+
+            <ul class="joined-events-list" id="profile-joined-events-list">
+              <!-- Populated dynamically by js/dashboard.js -->
+            </ul>
+          </section>
+
+          <!-- Account Settings Section -->
+          <section class="panel-section" id="account-settings-section" aria-labelledby="account-settings-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="account-settings-heading" class="panel-title">Account Settings</h2>
+                <p class="panel-subtitle">Notifications, privacy, and AWS Cognito security</p>
+              </div>
+            </div>
+
+            <div class="settings-list">
+              <div class="setting-row">
+                <div>
+                  <p class="setting-title">Email Notifications</p>
+                  <p class="setting-desc">Receive reminders for draw dates and wishlist updates</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-email-alerts" checked>
+                  <span class="toggle-slider" aria-hidden="true"></span>
+                  <span class="sr-only">Toggle email notifications</span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <p class="setting-title">Hide Secret Match by Default</p>
+                  <p class="setting-desc">Require clicking "Reveal My Person" on the match page</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-privacy-mode" checked>
+                  <span class="toggle-slider" aria-hidden="true"></span>
+                  <span class="sr-only">Toggle match privacy mode</span>
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <p class="setting-title">Password &amp; Cognito Security</p>
+                  <p class="setting-desc">Update password or configure MFA via AWS Cognito</p>
+                </div>
+                <button type="button" class="btn btn-outline-dark btn-sm" id="change-password-btn">
+                  Change Password
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal="logout-modal"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Session</p>
+          <h2 id="logout-modal-title" class="modal-title">Sign Out?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="logout-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p class="logout-copy">
+        You will be returned to the login page. In production, this will end your AWS Cognito session.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" data-close-modal="logout-modal">Stay Signed In</button>
+        <a href="login.html" class="btn btn-primary">Confirm Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Shared & Dashboard/Profile Scripts -->
+  <script src="js/main.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+</body>
+</html>

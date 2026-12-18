@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Reveal your private Secret Santa assignment, wishlist, preferences, and budget range on Secret Santa, Sorted.">
+  <title>Secret Santa Assignment | Secret Santa, Sorted</title>
+
+  <!-- Google Fonts matching Homepage & Dashboard -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Shared & Dashboard/Result Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="dashboard-page">
+  <a class="skip-link" href="#result-main">Skip to assignment content</a>
+
+  <!-- Mobile Header Bar -->
+  <header class="mobile-topbar">
+    <button
+      type="button"
+      class="sidebar-toggle"
+      id="sidebar-toggle"
+      aria-label="Open navigation sidebar"
+      aria-expanded="false"
+      aria-controls="dashboard-sidebar"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <a href="index.html" class="mobile-brand">
+      Secret Santa, <span class="brand-accent">Sorted</span>
+    </a>
+
+    <div class="user-chip" aria-label="Signed in user">
+      <span class="user-avatar" aria-hidden="true">AW</span>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <div class="dashboard-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="dashboard-sidebar" aria-label="Dashboard Navigation">
+      <div class="sidebar-header">
+        <a href="index.html" class="brand sidebar-brand" aria-label="Secret Santa, Sorted Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+              <path d="M12 8v13"></path>
+              <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+              <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+            </svg>
+          </span>
+          <span class="brand-text">Secret Santa, <span class="brand-accent">Sorted</span></span>
+        </a>
+
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-profile">
+        <div class="user-avatar user-avatar-lg" aria-hidden="true">AW</div>
+        <div>
+          <p class="sidebar-user-name">Alex Winter</p>
+          <p class="sidebar-user-role">Holiday Participant</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Sidebar Menu">
+        <ul class="sidebar-menu">
+          <li>
+            <a href="dashboard.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="event.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Event Management</span>
+            </a>
+          </li>
+          <li>
+            <a href="wishlist.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span>My Wishlist</span>
+            </a>
+          </li>
+          <li>
+            <a href="result.html" class="sidebar-link is-active" aria-current="page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                <path d="M12 8v13"></path>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+              </svg>
+              <span>Secret Match</span>
+            </a>
+          </li>
+          <li>
+            <a href="profile.html" class="sidebar-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>My Profile</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <button type="button" class="sidebar-link sidebar-logout" data-sidebar-action="logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Assignment Reveal Content -->
+    <main id="result-main" class="dashboard-main">
+      <!-- Page Banner -->
+      <section class="welcome-card" aria-labelledby="result-page-title">
+        <div class="welcome-glow" aria-hidden="true"></div>
+        <div class="welcome-content">
+          <span class="badge badge-gold">Confidential Match &bull; Sample Demo</span>
+          <h1 id="result-page-title" class="welcome-title">Your Secret Santa Assignment!</h1>
+          <p class="welcome-subtitle">
+            Open your festive gift box below to reveal the person assigned exclusively to you.
+          </p>
+        </div>
+        <div class="welcome-actions">
+          <a href="dashboard.html" class="btn btn-gold btn-lg">Back to Dashboard</a>
+        </div>
+      </section>
+
+      <!-- Privacy Warning Banner -->
+      <section class="privacy-warning" role="note" aria-label="Assignment privacy reminder">
+        <div class="privacy-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <rect x="9" y="10" width="6" height="5" rx="1"></rect>
+            <path d="M10.5 10V8.5a1.5 1.5 0 0 1 3 0V10"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="privacy-title">Keep your assignment secret!</p>
+          <p class="privacy-text">
+            Make sure no one is looking over your shoulder before revealing. Only your personal match is shown here.
+          </p>
+        </div>
+      </section>
+
+      <!-- Gift Box Reveal Stage -->
+      <section
+        class="panel-section reveal-stage"
+        id="assignment-reveal-stage"
+        data-api-endpoint="/events/{eventId}/my-assignment"
+        aria-labelledby="reveal-stage-heading"
+      >
+        <!-- Pre-Reveal Wrapped Gift View -->
+        <div id="gift-box-prompt" class="gift-box-prompt">
+          <div class="gift-illustration-wrap" id="gift-illustration" aria-hidden="true">
+            <svg class="gift-box-svg" viewBox="0 0 220 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Sparkles -->
+              <g class="gift-sparkles">
+                <path d="M36 48 L40 58 L50 62 L40 66 L36 76 L32 66 L22 62 L32 58 Z" fill="#D4AF37" />
+                <path d="M184 36 L187 44 L195 47 L187 50 L184 58 L181 50 L173 47 L181 44 Z" fill="#FDE68A" />
+                <circle cx="174" cy="96" r="5" fill="#D4AF37" />
+                <circle cx="48" cy="112" r="4" fill="#166534" />
+              </g>
+
+              <!-- Shadow -->
+              <ellipse cx="110" cy="178" rx="68" ry="10" fill="#14532D" fill-opacity="0.14" />
+
+              <!-- Gift Base -->
+              <g class="gift-box-base">
+                <rect x="52" y="88" width="116" height="84" rx="10" fill="#B91C1C" />
+                <rect x="52" y="88" width="116" height="14" fill="#991B1B" />
+                <!-- Vertical Gold Ribbon -->
+                <rect x="99" y="88" width="22" height="84" fill="#D4AF37" />
+                <rect x="106" y="88" width="8" height="84" fill="#FDE68A" fill-opacity="0.55" />
+              </g>
+
+              <!-- Gift Lid & Bow (animated on reveal) -->
+              <g class="gift-box-lid">
+                <rect x="44" y="64" width="132" height="28" rx="8" fill="#DC2626" />
+                <rect x="98" y="64" width="24" height="28" fill="#D4AF37" />
+                <!-- Bow Loops -->
+                <path d="M110 64 C92 38, 62 40, 68 58 C72 68, 96 66, 110 64 Z" fill="#FDE68A" stroke="#D4AF37" stroke-width="3" />
+                <path d="M110 64 C128 38, 158 40, 152 58 C148 68, 124 66, 110 64 Z" fill="#FDE68A" stroke="#D4AF37" stroke-width="3" />
+                <circle cx="110" cy="63" r="9" fill="#D4AF37" stroke="#991B1B" stroke-width="2" />
+              </g>
+            </svg>
+          </div>
+
+          <h2 id="reveal-stage-heading" class="reveal-prompt-title">Ready to Meet Your Recipient?</h2>
+          <p class="reveal-prompt-text">
+            Your match for <strong>Winter Office Exchange</strong> is wrapped and waiting. Click below when you are ready!
+          </p>
+
+          <button type="button" id="reveal-person-btn" class="btn btn-primary btn-lg reveal-cta-btn">
+            Reveal My Person
+          </button>
+        </div>
+
+        <!-- Revealed Assignment Details (Hidden until button click) -->
+        <div id="assignment-revealed-card" class="assignment-revealed" hidden>
+          <div class="confetti-burst" aria-hidden="true">
+            <span class="confetti-piece"></span>
+            <span class="confetti-piece"></span>
+            <span class="confetti-piece"></span>
+            <span class="confetti-piece"></span>
+            <span class="confetti-piece"></span>
+            <span class="confetti-piece"></span>
+          </div>
+
+          <div class="assignment-hero-row">
+            <div class="assignment-avatar" id="assigned-avatar" aria-hidden="true">EG</div>
+            <div>
+              <span class="badge badge-green">Your Assigned Match</span>
+              <h2 class="assigned-name" id="assigned-person-name">Elena Green</h2>
+              <p class="assigned-event-meta" id="assigned-event-meta">Winter Office Exchange &bull; Exchange Date: Dec 22, 2026</p>
+            </div>
+            <div class="assignment-budget-box">
+              <span class="budget-box-label">Budget Range</span>
+              <strong class="budget-box-value" id="assigned-budget">$20 &ndash; $35</strong>
+            </div>
+          </div>
+
+          <div class="assignment-details-grid">
+            <!-- Assigned Person's Wishlist -->
+            <section class="assignment-subcard" aria-labelledby="assigned-wishlist-heading">
+              <h3 id="assigned-wishlist-heading" class="subcard-title">
+                <span aria-hidden="true">&#127873;</span> Their Wishlist
+              </h3>
+              <ul class="assigned-wishlist" id="assigned-wishlist">
+                <!-- Populated dynamically by js/dashboard.js -->
+              </ul>
+            </section>
+
+            <!-- Assigned Person's Gift Preferences -->
+            <section class="assignment-subcard" aria-labelledby="assigned-prefs-heading">
+              <h3 id="assigned-prefs-heading" class="subcard-title">
+                <span aria-hidden="true">&#10024;</span> Their Gift Preferences
+              </h3>
+              <div class="preferences-list" id="assigned-preferences">
+                <!-- Populated dynamically by js/dashboard.js -->
+              </div>
+            </section>
+          </div>
+
+          <div class="assignment-footer-actions">
+            <button type="button" id="hide-person-btn" class="btn btn-outline-dark">
+              Hide Assignment
+            </button>
+            <a href="wishlist.html" class="btn btn-green">
+              Update My Own Wishlist
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Logout Confirmation Modal -->
+  <div class="modal" id="logout-modal" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal="logout-modal"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Session</p>
+          <h2 id="logout-modal-title" class="modal-title">Sign Out?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="logout-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p class="logout-copy">
+        You will be returned to the login page. In production, this will end your AWS Cognito session.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" data-close-modal="logout-modal">Stay Signed In</button>
+        <a href="login.html" class="btn btn-primary">Confirm Logout</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Shared & Dashboard/Result Scripts -->
+  <script src="js/main.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sign in to Secret Santa, Sorted to manage your holiday gift exchanges and wishlists.">
+  <title>Login | Secret Santa, Sorted</title>
+
+  <!-- Google Fonts matching Homepage -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Shared & Auth Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Site Header & Navigation -->
+  <header class="site-header" id="site-header">
+    <div class="container nav-container">
+      <a href="index.html" class="brand" aria-label="Secret Santa, Sorted Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+            <path d="M12 8v13"></path>
+            <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+            <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+          </svg>
+        </span>
+        <span class="brand-text">Secret Santa, <span class="brand-accent">Sorted</span></span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+      >
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-list">
+          <li><a href="index.html#home" class="nav-link">Home</a></li>
+          <li><a href="index.html#about" class="nav-link">About</a></li>
+          <li><a href="index.html#features" class="nav-link">Features</a></li>
+          <li><a href="login.html" class="nav-link nav-link-auth is-active" aria-current="page">Login</a></li>
+          <li><a href="register.html" class="btn btn-primary btn-sm">Register</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Authentication Area -->
+  <main id="main-content" class="auth-main">
+    <div class="auth-glow" aria-hidden="true"></div>
+    <div class="container auth-container">
+      <section class="auth-card" aria-labelledby="login-title">
+        <div class="auth-ribbon" aria-hidden="true"></div>
+
+        <div class="auth-header">
+          <span class="badge badge-red">Welcome Back</span>
+          <h1 id="login-title" class="auth-title">Sign In to Your Exchange</h1>
+          <p class="auth-subtitle">
+            Access your Secret Santa groups, wishlists, and private holiday match.
+          </p>
+        </div>
+
+        <!-- Form Status Banner (Errors / Success) -->
+        <div id="login-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+        <!-- Prepared for future AWS Cognito authentication -->
+        <form id="login-form" class="auth-form" data-auth-provider="aws-cognito" novalidate>
+          <div class="form-group">
+            <label for="login-email" class="form-label">Email Address</label>
+            <input
+              type="email"
+              id="login-email"
+              name="email"
+              class="form-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              aria-describedby="login-email-error"
+              required
+            >
+            <p id="login-email-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="login-password" class="form-label">Password</label>
+              <button type="button" id="forgot-password-link" class="btn-text-link auth-link auth-link-sm">
+                Forgot password?
+              </button>
+            </div>
+            <div class="input-wrapper">
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                class="form-input has-toggle"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                aria-describedby="login-password-error"
+                required
+              >
+              <button
+                type="button"
+                class="password-toggle"
+                data-password-toggle="login-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <p id="login-password-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-options">
+            <label class="checkbox-label" for="remember-me">
+              <input type="checkbox" id="remember-me" name="rememberMe" class="checkbox-input">
+              <span>Remember me on this device</span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">
+            Login
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          <p>
+            New to Secret Santa, Sorted?
+            <a href="register.html" class="auth-link">Create an account</a>
+          </p>
+          <p class="auth-footer-demo">
+            <a href="dashboard.html" class="auth-link auth-link-sm">Preview Dashboard (Frontend Demo) &rarr;</a>
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="footer-logo">Secret Santa, <span class="text-gold">Sorted</span></a>
+        <p class="footer-tagline">
+          Making Christmas gift exchanges joyful, organized, and spoiler-free.
+        </p>
+      </div>
+
+      <div class="footer-column">
+        <h2 class="footer-heading">Explore</h2>
+        <ul class="footer-links">
+          <li><a href="index.html#home">Home</a></li>
+          <li><a href="index.html#about">About</a></li>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#how-it-works">How It Works</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-column">
+        <h2 class="footer-heading">Account</h2>
+        <ul class="footer-links">
+          <li><a href="login.html">Login</a></li>
+          <li><a href="register.html">Register</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; <span id="current-year">2026</span> Secret Santa, Sorted &mdash; AWS Winter Project.</p>
+    </div>
+  </footer>
+
+  <!-- Shared & Auth Scripts -->
+  <script src="js/main.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</body>
+</html>

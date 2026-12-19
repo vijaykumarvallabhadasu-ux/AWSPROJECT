@@ -1,0 +1,272 @@
+{
+  "SecretSantaEvents": [
+    {
+      "eventId": "evt-sample-office",
+      "name": "Winter Office Exchange",
+      "description": "Annual office Secret Santa swap with hot cocoa and festive treats.",
+      "eventDate": "2026-12-22",
+      "exchangeDate": "2026-12-22",
+      "minBudget": 20,
+      "maxBudget": 35,
+      "maxParticipants": 16,
+      "participantCount": 5,
+      "location": "Main Office Lounge & Zoom",
+      "organizerId": "sub-alex-001",
+      "organizerName": "Alex Winter",
+      "inviteCode": "OFFICE26",
+      "status": "ASSIGNED",
+      "lastAssignedAt": "2026-12-18T12:00:00.000Z",
+      "createdAt": "2026-12-10T10:00:00.000Z",
+      "updatedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
+      "eventId": "INVITE#OFFICE26",
+      "targetEventId": "evt-sample-office",
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-family",
+      "name": "North Pole Family Swap",
+      "description": "Christmas Eve family gift exchange around the fireplace.",
+      "eventDate": "2026-12-24",
+      "exchangeDate": "2026-12-24",
+      "minBudget": 30,
+      "maxBudget": 50,
+      "maxParticipants": 10,
+      "participantCount": 3,
+      "location": "Winter Family Home",
+      "organizerId": "sub-elena-002",
+      "organizerName": "Elena Green",
+      "inviteCode": "FAMILY26",
+      "status": "OPEN",
+      "createdAt": "2026-12-11T09:00:00.000Z",
+      "updatedAt": "2026-12-11T09:00:00.000Z"
+    },
+    {
+      "eventId": "INVITE#FAMILY26",
+      "targetEventId": "evt-sample-family",
+      "createdAt": "2026-12-11T09:00:00.000Z"
+    }
+  ],
+  "SecretSantaParticipants": [
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-alex-001",
+      "name": "Alex Winter",
+      "email": "alex.winter@example.com",
+      "role": "HOST",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-10T10:00:00.000Z",
+      "updatedAt": "2026-12-10T10:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-elena-002",
+      "name": "Elena Green",
+      "email": "elena.green@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-10T11:00:00.000Z",
+      "updatedAt": "2026-12-10T11:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-noah-003",
+      "name": "Noah Holly",
+      "email": "noah.holly@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-10T12:00:00.000Z",
+      "updatedAt": "2026-12-10T12:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-maya-004",
+      "name": "Maya Frost",
+      "email": "maya.frost@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-10T13:00:00.000Z",
+      "updatedAt": "2026-12-10T13:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-liam-005",
+      "name": "Liam Pine",
+      "email": "liam.pine@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-10T14:00:00.000Z",
+      "updatedAt": "2026-12-10T14:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "userId": "sub-clara-006",
+      "name": "Clara Snow",
+      "email": "clara.snow@example.com",
+      "role": "PARTICIPANT",
+      "status": "DROPPED",
+      "joinedAt": "2026-12-10T15:00:00.000Z",
+      "droppedAt": "2026-12-12T08:00:00.000Z",
+      "dropReason": "Traveling out of town",
+      "updatedAt": "2026-12-12T08:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-family",
+      "userId": "sub-elena-002",
+      "name": "Elena Green",
+      "email": "elena.green@example.com",
+      "role": "HOST",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-11T09:00:00.000Z",
+      "updatedAt": "2026-12-11T09:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-family",
+      "userId": "sub-alex-001",
+      "name": "Alex Winter",
+      "email": "alex.winter@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-11T09:30:00.000Z",
+      "updatedAt": "2026-12-11T09:30:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-family",
+      "userId": "sub-liam-005",
+      "name": "Liam Pine",
+      "email": "liam.pine@example.com",
+      "role": "PARTICIPANT",
+      "status": "ACTIVE",
+      "joinedAt": "2026-12-11T10:00:00.000Z",
+      "updatedAt": "2026-12-11T10:00:00.000Z"
+    }
+  ],
+  "SecretSantaWishlists": [
+    {
+      "eventUserKey": "evt-sample-office#sub-alex-001",
+      "giftId": "gift-101",
+      "eventId": "evt-sample-office",
+      "userId": "sub-alex-001",
+      "name": "Gooseneck Pour-Over Kettle",
+      "description": "Matte black 0.9L kettle for morning coffee brewing.",
+      "category": "Home & Kitchen",
+      "estimatedPrice": 34,
+      "productLink": "https://example.com/kettle",
+      "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "eventUserKey": "evt-sample-office#sub-alex-001",
+      "giftId": "__PREFERENCES__",
+      "eventId": "evt-sample-office",
+      "userId": "sub-alex-001",
+      "preferences": {
+        "favoriteColors": "Forest Green, Matte Black",
+        "hobbies": "Pour-over coffee, photography",
+        "giftStyle": "Practical & minimalist",
+        "avoidances": "No wool items"
+      },
+      "updatedAt": "2026-12-12T10:00:00.000Z"
+    },
+    {
+      "eventUserKey": "evt-sample-office#sub-elena-002",
+      "giftId": "gift-201",
+      "eventId": "evt-sample-office",
+      "userId": "sub-elena-002",
+      "name": "Ceramic Pour-Over Coffee Dripper",
+      "description": "Forest green or cream ceramic finish preferred.",
+      "category": "Home & Kitchen",
+      "estimatedPrice": 28,
+      "productLink": "https://example.com/dripper",
+      "updatedAt": "2026-12-12T10:15:00.000Z"
+    },
+    {
+      "eventUserKey": "evt-sample-office#sub-elena-002",
+      "giftId": "__PREFERENCES__",
+      "eventId": "evt-sample-office",
+      "userId": "sub-elena-002",
+      "preferences": {
+        "favoriteColors": "Forest Green, Cream, Warm Gold",
+        "hobbies": "Morning coffee rituals, mystery novels",
+        "giftStyle": "Cozy & practical",
+        "avoidances": "No scented candles or hazelnuts"
+      },
+      "updatedAt": "2026-12-12T10:15:00.000Z"
+    },
+    {
+      "eventUserKey": "evt-sample-office#sub-noah-003",
+      "giftId": "gift-301",
+      "eventId": "evt-sample-office",
+      "userId": "sub-noah-003",
+      "name": "Merino Wool Winter Socks",
+      "description": "Burgundy or charcoal crew socks, size M/L.",
+      "category": "Cozy & Apparel",
+      "estimatedPrice": 22,
+      "productLink": "",
+      "updatedAt": "2026-12-12T11:00:00.000Z"
+    },
+    {
+      "eventUserKey": "evt-sample-office#sub-noah-003",
+      "giftId": "__PREFERENCES__",
+      "eventId": "evt-sample-office",
+      "userId": "sub-noah-003",
+      "preferences": {
+        "favoriteColors": "Burgundy, Charcoal",
+        "hobbies": "Hiking, board games",
+        "giftStyle": "Outdoorsy",
+        "avoidances": "None"
+      },
+      "updatedAt": "2026-12-12T11:00:00.000Z"
+    }
+  ],
+  "SecretSantaRestrictions": [
+    {
+      "eventId": "evt-sample-office",
+      "restrictionId": "sub-alex-001#sub-elena-002",
+      "eventId_ref": "evt-sample-office",
+      "giverId": "sub-alex-001",
+      "excludedRecipientId": "sub-elena-002",
+      "createdAt": "2026-12-14T09:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "restrictionId": "sub-elena-002#sub-alex-001",
+      "eventId_ref": "evt-sample-office",
+      "giverId": "sub-elena-002",
+      "excludedRecipientId": "sub-alex-001",
+      "createdAt": "2026-12-14T09:00:00.000Z"
+    }
+  ],
+  "SecretSantaAssignments": [
+    {
+      "eventId": "evt-sample-office",
+      "giverId": "sub-alex-001",
+      "recipientId": "sub-noah-003",
+      "assignedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "giverId": "sub-elena-002",
+      "recipientId": "sub-maya-004",
+      "assignedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "giverId": "sub-noah-003",
+      "recipientId": "sub-liam-005",
+      "assignedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "giverId": "sub-maya-004",
+      "recipientId": "sub-elena-002",
+      "assignedAt": "2026-12-18T12:00:00.000Z"
+    },
+    {
+      "eventId": "evt-sample-office",
+      "giverId": "sub-liam-005",
+      "recipientId": "sub-alex-001",
+      "assignedAt": "2026-12-18T12:00:00.000Z"
+    }
+  ]
+}

@@ -5,11 +5,31 @@ const { createDynamoRepository } = require('../db/repositories');
 const { createHttpError, jsonResponse, withHttpHandler } = require('../utils/http');
 const { requireNonEmptyString } = require('../utils/validation');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function computeInitials(name) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'SS';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function resolveSafeDisplayName(recipientUserProfile, recipientParticipant, recipientId) {
+  const candidates = [
+    recipientUserProfile && recipientUserProfile.fullName,
+    recipientParticipant && recipientParticipant.name
+  ];
+
+  for (const candidate of candidates) {
+    const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
+    if (!trimmed) continue;
+    if (recipientId && trimmed === String(recipientId)) continue;
+    if (UUID_RE.test(trimmed)) continue;
+    if (trimmed.includes('@')) continue;
+    return trimmed;
+  }
+
+  return 'Assigned Participant';
 }
 
 function createHandler(deps = {}) {
@@ -41,8 +61,29 @@ function createHandler(deps = {}) {
     }
 
     const recipientProfile = await repo.getParticipant(eventId, assignment.recipientId);
+    const recipientUserProfile =
+      typeof repo.getUserProfile === 'function'
+        ? await repo.getUserProfile(assignment.recipientId)
+        : null;
     const recipientWishlist = await repo.getWishlist(eventId, assignment.recipientId);
-    const recipientName = (recipientProfile && recipientProfile.name) || 'Assigned Participant';
+    const recipientName = resolveSafeDisplayName(
+      recipientUserProfile,
+      recipientProfile,
+      assignment.recipientId
+    );
+
+    const profilePrefs = (recipientUserProfile && recipientUserProfile.preferences) || {};
+    const wishlistPrefs = (recipientWishlist && recipientWishlist.preferences) || {};
+    const pickPref = (key) =>
+      Object.prototype.hasOwnProperty.call(profilePrefs, key)
+        ? String(profilePrefs[key] || '')
+        : String(wishlistPrefs[key] || '');
+    const mergedPreferences = {
+      favoriteColors: pickPref('favoriteColors'),
+      hobbies: pickPref('hobbies'),
+      giftStyle: pickPref('giftStyle'),
+      avoidances: pickPref('avoidances')
+    };
 
     return jsonResponse(200, {
       eventId: eventRecord.eventId,
@@ -54,7 +95,7 @@ function createHandler(deps = {}) {
         initials: computeInitials(recipientName),
         budgetRange: `$${eventRecord.minBudget} – $${eventRecord.maxBudget}`,
         wishlist: recipientWishlist.items || [],
-        preferences: recipientWishlist.preferences || {}
+        preferences: mergedPreferences
       }
     });
   });

@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const { getTableConfig } = require('../config/tables');
 const { createDynamoDocClient, getDynamoSdkCommands } = require('../clients/dynamoClient');
 
@@ -73,9 +74,15 @@ function createDatabaseRepository(deps = {}) {
     PutCommand,
     QueryCommand,
     UpdateCommand,
+    DeleteCommand,
     BatchWriteCommand,
     TransactWriteCommand
   } = sdk;
+
+  const BATCH_WRITE_CHUNK_SIZE = 25;
+  const batchWriteMaxAttempts = Math.max(1, Number(deps.batchWriteMaxAttempts || 5));
+  const batchWriteBaseDelayMs =
+    deps.batchWriteBaseDelayMs !== undefined ? Number(deps.batchWriteBaseDelayMs) : 25;
 
   function buildKeySignature(keyObj) {
     return Object.keys(keyObj)
@@ -84,6 +91,83 @@ function createDatabaseRepository(deps = {}) {
       .join('|');
   }
 
+  function delay(ms) {
+    if (ms <= 0) return Promise.resolve();
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function extractRemainingRequests(unprocessedItems) {
+    const remaining = {};
+    let remainingCount = 0;
+
+    if (!unprocessedItems || typeof unprocessedItems !== 'object') {
+      return { remaining, remainingCount };
+    }
+
+    for (const [tbl, reqs] of Object.entries(unprocessedItems)) {
+      if (Array.isArray(reqs) && reqs.length > 0) {
+        remaining[tbl] = reqs;
+        remainingCount += reqs.length;
+      }
+    }
+
+    return { remaining, remainingCount };
+  }
+
+  async function sendBatchWriteWithRetry(tableName, requests) {
+    if (!requests || requests.length === 0) return;
+
+    if (!BatchWriteCommand) {
+      const configErr = new Error(
+        'DynamoDB BatchWriteCommand is required for replacements exceeding 100 operations.'
+      );
+      configErr.name = 'MissingBatchWriteSupportError';
+      configErr.statusCode = 500;
+      throw configErr;
+    }
+
+    for (let i = 0; i < requests.length; i += BATCH_WRITE_CHUNK_SIZE) {
+      let pendingItems = { [tableName]: requests.slice(i, i + BATCH_WRITE_CHUNK_SIZE) };
+      let remainingCount = pendingItems[tableName].length;
+
+      for (let attempt = 1; attempt <= batchWriteMaxAttempts; attempt += 1) {
+        const res = await docClient.send(
+          new BatchWriteCommand({ RequestItems: pendingItems })
+        );
+        const next = extractRemainingRequests(res && res.UnprocessedItems);
+        remainingCount = next.remainingCount;
+
+        if (remainingCount === 0) {
+          pendingItems = null;
+          break;
+        }
+
+        pendingItems = next.remaining;
+        if (attempt < batchWriteMaxAttempts) {
+          await delay(batchWriteBaseDelayMs * Math.pow(2, attempt - 1));
+        }
+      }
+
+      if (pendingItems !== null && remainingCount > 0) {
+        const err = new Error(
+          `DynamoDB BatchWrite left ${remainingCount} unprocessed item(s) on table "${tableName}" after ${batchWriteMaxAttempts} attempt(s).`
+        );
+        err.name = 'BatchWriteUnprocessedItemsError';
+        err.statusCode = 500;
+        err.unprocessedItems = pendingItems;
+        throw err;
+      }
+    }
+  }
+
+  /**
+   * Atomically replaces items using TransactWriteCommand when total operations <= 100.
+   *
+   * Limitation (> 100 operations): DynamoDB TransactWrite is capped at 100 items and
+   * BatchWriteItem is non-transactional, so replacements exceeding 100 operations cannot
+   * be fully atomic. Stale deletes are processed before new puts in 25-request chunks
+   * with UnprocessedItems retry handling.
+   */
   async function executeBatchOrTransaction(tableName, deleteKeys, putItems, keyFields) {
     // DynamoDB forbids multiple operations (e.g. Delete + Put) on the same primary key
     // inside a single TransactWrite or BatchWrite request. A Put overwrites existing keys,
@@ -121,22 +205,10 @@ function createDatabaseRepository(deps = {}) {
     // When > 100 operations are needed, delete all stale items first so no old items
     // can linger, then write new items in 25-item DynamoDB BatchWrite chunks.
     const deleteRequests = staleDeleteKeys.map((Key) => ({ DeleteRequest: { Key } }));
-    for (let i = 0; i < deleteRequests.length; i += 25) {
-      await docClient.send(
-        new BatchWriteCommand({
-          RequestItems: { [tableName]: deleteRequests.slice(i, i + 25) }
-        })
-      );
-    }
+    await sendBatchWriteWithRetry(tableName, deleteRequests);
 
     const putRequests = putItems.map((Item) => ({ PutRequest: { Item } }));
-    for (let i = 0; i < putRequests.length; i += 25) {
-      await docClient.send(
-        new BatchWriteCommand({
-          RequestItems: { [tableName]: putRequests.slice(i, i + 25) }
-        })
-      );
-    }
+    await sendBatchWriteWithRetry(tableName, putRequests);
   }
 
   return {
@@ -245,10 +317,16 @@ function createDatabaseRepository(deps = {}) {
       return (res.Items && res.Items[0]) || null;
     },
 
-    async updateEventStatus(eventId, status, extra = {}) {
+    async updateEventStatus(eventId, status, extra = {}, options = {}) {
       const names = { '#status': 'status' };
       const values = { ':status': status, ':updatedAt': new Date().toISOString() };
       const sets = ['#status = :status', 'updatedAt = :updatedAt'];
+      let conditionExpression = `attribute_exists(${keys.eventsPk})`;
+
+      if (options && options.expectedStatus) {
+        values[':expectedStatus'] = options.expectedStatus;
+        conditionExpression = `${conditionExpression} AND #status = :expectedStatus`;
+      }
 
       Object.entries(extra).forEach(([k, v], idx) => {
         const attrAlias = `#attr${idx}`;
@@ -258,13 +336,72 @@ function createDatabaseRepository(deps = {}) {
         sets.push(`${attrAlias} = ${valAlias}`);
       });
 
+      try {
+        const res = await docClient.send(
+          new UpdateCommand({
+            TableName: tables.events,
+            Key: { [keys.eventsPk]: eventId },
+            UpdateExpression: `SET ${sets.join(', ')}`,
+            ConditionExpression: conditionExpression,
+            ExpressionAttributeNames: names,
+            ExpressionAttributeValues: values,
+            ReturnValues: 'ALL_NEW'
+          })
+        );
+        return res.Attributes || null;
+      } catch (err) {
+        if (err && err.name === 'ConditionalCheckFailedException' && options && options.expectedStatus) {
+          const conflictErr = new Error('Secret Santa draw has already been completed for this event.');
+          conflictErr.name = 'DrawAlreadyCompletedError';
+          conflictErr.statusCode = 409;
+          throw conflictErr;
+        }
+        throw err;
+      }
+    },
+
+    /**
+     * Updates allowed mutable fields on an existing event without overwriting identity,
+     * organizer ownership, inviteCode, status, or relationships.
+     */
+    async updateEvent(eventId, updates = {}) {
+      if (!eventId || String(eventId).startsWith('INVITE#')) {
+        return null;
+      }
+
+      const ALLOWED_FIELDS = new Set([
+        'name',
+        'description',
+        'eventDate',
+        'exchangeDate',
+        'minBudget',
+        'maxBudget',
+        'maxParticipants',
+        'location'
+      ]);
+
+      const names = {};
+      const values = { ':updatedAt': new Date().toISOString() };
+      const sets = ['updatedAt = :updatedAt'];
+      let idx = 0;
+
+      Object.entries(updates).forEach(([field, val]) => {
+        if (!ALLOWED_FIELDS.has(field) || val === undefined) return;
+        const nameAlias = `#f${idx}`;
+        const valAlias = `:v${idx}`;
+        names[nameAlias] = field;
+        values[valAlias] = val;
+        sets.push(`${nameAlias} = ${valAlias}`);
+        idx += 1;
+      });
+
       const res = await docClient.send(
         new UpdateCommand({
           TableName: tables.events,
           Key: { [keys.eventsPk]: eventId },
           UpdateExpression: `SET ${sets.join(', ')}`,
           ConditionExpression: `attribute_exists(${keys.eventsPk})`,
-          ExpressionAttributeNames: names,
+          ExpressionAttributeNames: Object.keys(names).length > 0 ? names : undefined,
           ExpressionAttributeValues: values,
           ReturnValues: 'ALL_NEW'
         })
@@ -288,72 +425,68 @@ function createDatabaseRepository(deps = {}) {
         updatedAt: now
       };
 
-      if (TransactWriteCommand) {
-        try {
-          await docClient.send(
-            new TransactWriteCommand({
-              TransactItems: [
-                {
-                  Put: {
-                    TableName: tables.participants,
-                    Item: item,
-                    ConditionExpression: `attribute_not_exists(${keys.participantsSk}) OR #status = :dropped`,
-                    ExpressionAttributeNames: { '#status': 'status' },
-                    ExpressionAttributeValues: { ':dropped': 'DROPPED' }
-                  }
-                },
-                {
-                  Update: {
-                    TableName: tables.events,
-                    Key: { [keys.eventsPk]: participantRecord.eventId },
-                    UpdateExpression:
-                      'SET participantCount = if_not_exists(participantCount, :zero) + :one, updatedAt = :now',
-                    ConditionExpression: `attribute_exists(${keys.eventsPk}) AND #status = :open AND (attribute_not_exists(maxParticipants) OR attribute_not_exists(participantCount) OR participantCount < maxParticipants)`,
-                    ExpressionAttributeNames: { '#status': 'status' },
-                    ExpressionAttributeValues: {
-                      ':zero': 0,
-                      ':one': 1,
-                      ':open': 'OPEN',
-                      ':now': now
-                    }
-                  }
-                }
-              ]
-            })
-          );
-          return item;
-        } catch (err) {
-          if (err && err.name === 'TransactionCanceledException') {
-            const reasons = err.CancellationReasons || [];
-            if (reasons[0] && reasons[0].Code === 'ConditionalCheckFailed') {
-              const dupErr = new Error('Participant is already an active member of this event.');
-              dupErr.name = 'AlreadyJoinedError';
-              dupErr.statusCode = 409;
-              throw dupErr;
-            }
-            if (reasons[1] && reasons[1].Code === 'ConditionalCheckFailed') {
-              const capErr = new Error(
-                'Event is missing, closed for joining, or has reached maximum participant capacity.'
-              );
-              capErr.name = 'EventCapacityOrStatusError';
-              capErr.statusCode = 409;
-              throw capErr;
-            }
-          }
-          throw err;
-        }
+      if (!TransactWriteCommand) {
+        const configErr = new Error(
+          'DynamoDB TransactWriteCommand is required to atomically register participants and enforce event capacity.'
+        );
+        configErr.name = 'MissingTransactionSupportError';
+        configErr.statusCode = 500;
+        throw configErr;
       }
 
-      await docClient.send(
-        new PutCommand({
-          TableName: tables.participants,
-          Item: item,
-          ConditionExpression: `attribute_not_exists(${keys.participantsSk}) OR #status = :dropped`,
-          ExpressionAttributeNames: { '#status': 'status' },
-          ExpressionAttributeValues: { ':dropped': 'DROPPED' }
-        })
-      );
-      return item;
+      try {
+        await docClient.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              {
+                Put: {
+                  TableName: tables.participants,
+                  Item: item,
+                  ConditionExpression: `attribute_not_exists(${keys.participantsSk}) OR #status = :dropped`,
+                  ExpressionAttributeNames: { '#status': 'status' },
+                  ExpressionAttributeValues: { ':dropped': 'DROPPED' }
+                }
+              },
+              {
+                Update: {
+                  TableName: tables.events,
+                  Key: { [keys.eventsPk]: participantRecord.eventId },
+                  UpdateExpression:
+                    'SET participantCount = if_not_exists(participantCount, :zero) + :one, updatedAt = :now',
+                  ConditionExpression: `attribute_exists(${keys.eventsPk}) AND #status = :open AND (attribute_not_exists(maxParticipants) OR participantCount < maxParticipants)`,
+                  ExpressionAttributeNames: { '#status': 'status' },
+                  ExpressionAttributeValues: {
+                    ':zero': 0,
+                    ':one': 1,
+                    ':open': 'OPEN',
+                    ':now': now
+                  }
+                }
+              }
+            ]
+          })
+        );
+        return item;
+      } catch (err) {
+        if (err && err.name === 'TransactionCanceledException') {
+          const reasons = err.CancellationReasons || [];
+          if (reasons[0] && reasons[0].Code === 'ConditionalCheckFailed') {
+            const dupErr = new Error('Participant is already an active member of this event.');
+            dupErr.name = 'AlreadyJoinedError';
+            dupErr.statusCode = 409;
+            throw dupErr;
+          }
+          if (reasons[1] && reasons[1].Code === 'ConditionalCheckFailed') {
+            const capErr = new Error(
+              'Event is missing, closed for joining, or has reached maximum participant capacity.'
+            );
+            capErr.name = 'EventCapacityOrStatusError';
+            capErr.statusCode = 409;
+            throw capErr;
+          }
+        }
+        throw err;
+      }
     },
 
     async getParticipant(eventId, userId) {
@@ -479,8 +612,8 @@ function createDatabaseRepository(deps = {}) {
       }));
 
       const now = new Date().toISOString();
-      const putItems = items.map((item, index) => {
-        const giftId = item.giftId || `gift-${Date.now()}-${index}`;
+      const itemRecords = items.map((item, index) => {
+        const giftId = item.giftId || `gift-${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${index}`}`;
         return {
           ...item,
           [keys.wishlistsPk]: pkVal,
@@ -492,13 +625,24 @@ function createDatabaseRepository(deps = {}) {
         };
       });
 
-      if (preferences) {
+      let effectivePreferences = preferences;
+      if (effectivePreferences === undefined) {
+        const prefRow = (existing.Items || []).find(
+          (row) => row[keys.wishlistsSk] === '__PREFERENCES__'
+        );
+        if (prefRow && prefRow.preferences) {
+          effectivePreferences = prefRow.preferences;
+        }
+      }
+
+      const putItems = [...itemRecords];
+      if (effectivePreferences) {
         putItems.push({
           [keys.wishlistsPk]: pkVal,
           [keys.wishlistsSk]: '__PREFERENCES__',
           eventId,
           userId,
-          preferences,
+          preferences: effectivePreferences,
           updatedAt: now
         });
       }
@@ -508,7 +652,190 @@ function createDatabaseRepository(deps = {}) {
         keys.wishlistsSk
       ]);
 
-      return { eventId, userId, items, preferences: preferences || {} };
+      const returnedItems = itemRecords.map((row) => ({
+        giftId: row.giftId,
+        name: row.name,
+        description: row.description,
+        category: row.category,
+        estimatedPrice: row.estimatedPrice,
+        productLink: row.productLink || '',
+        updatedAt: row.updatedAt
+      }));
+
+      return { eventId, userId, items: returnedItems, preferences: effectivePreferences || {} };
+    },
+
+    /**
+     * Updates a single wishlist gift item scoped strictly to (eventId, userId, giftId).
+     */
+    async updateWishlistItem(eventId, userId, giftId, updates) {
+      if (!giftId || giftId === '__PREFERENCES__') {
+        const err = new Error('A valid giftId is required to update a wishlist item.');
+        err.name = 'InvalidGiftIdError';
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const pkVal = `${eventId}#${userId}`;
+      const now = new Date().toISOString();
+
+      try {
+        const res = await docClient.send(
+          new UpdateCommand({
+            TableName: tables.wishlists,
+            Key: {
+              [keys.wishlistsPk]: pkVal,
+              [keys.wishlistsSk]: giftId
+            },
+            UpdateExpression:
+              'SET #name = :name, description = :description, category = :category, estimatedPrice = :estimatedPrice, productLink = :productLink, updatedAt = :updatedAt',
+            ConditionExpression: `attribute_exists(${keys.wishlistsPk}) AND attribute_exists(${keys.wishlistsSk})`,
+            ExpressionAttributeNames: {
+              '#name': 'name'
+            },
+            ExpressionAttributeValues: {
+              ':name': updates.name,
+              ':description': updates.description,
+              ':category': updates.category,
+              ':estimatedPrice': updates.estimatedPrice,
+              ':productLink': updates.productLink || '',
+              ':updatedAt': now
+            },
+            ReturnValues: 'ALL_NEW'
+          })
+        );
+
+        const row = res.Attributes || {};
+        return {
+          giftId: row.giftId || giftId,
+          name: row.name,
+          description: row.description,
+          category: row.category,
+          estimatedPrice: row.estimatedPrice,
+          productLink: row.productLink || '',
+          updatedAt: row.updatedAt || now
+        };
+      } catch (err) {
+        if (err && err.name === 'ConditionalCheckFailedException') {
+          const notFound = new Error('Wishlist item not found for this event.');
+          notFound.name = 'WishlistItemNotFoundError';
+          notFound.statusCode = 404;
+          throw notFound;
+        }
+        throw err;
+      }
+    },
+
+    /**
+     * Deletes a single wishlist gift item scoped strictly to (eventId, userId, giftId).
+     */
+    async deleteWishlistItem(eventId, userId, giftId) {
+      if (!giftId || giftId === '__PREFERENCES__') {
+        const err = new Error('A valid giftId is required to delete a wishlist item.');
+        err.name = 'InvalidGiftIdError';
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (!DeleteCommand) {
+        const configErr = new Error(
+          'DynamoDB DeleteCommand is required to delete individual wishlist items.'
+        );
+        configErr.name = 'MissingDeleteSupportError';
+        configErr.statusCode = 500;
+        throw configErr;
+      }
+
+      const pkVal = `${eventId}#${userId}`;
+
+      try {
+        await docClient.send(
+          new DeleteCommand({
+            TableName: tables.wishlists,
+            Key: {
+              [keys.wishlistsPk]: pkVal,
+              [keys.wishlistsSk]: giftId
+            },
+            ConditionExpression: `attribute_exists(${keys.wishlistsPk}) AND attribute_exists(${keys.wishlistsSk})`
+          })
+        );
+        return { deleted: true, eventId, userId, giftId };
+      } catch (err) {
+        if (err && err.name === 'ConditionalCheckFailedException') {
+          const notFound = new Error('Wishlist item not found for this event.');
+          notFound.name = 'WishlistItemNotFoundError';
+          notFound.statusCode = 404;
+          throw notFound;
+        }
+        throw err;
+      }
+    },
+
+    /**
+     * Retrieves a user profile record keyed by authenticated Cognito subject.
+     */
+    async getUserProfile(userId) {
+      if (!userId) return null;
+      const res = await docClient.send(
+        new GetCommand({
+          TableName: tables.profiles,
+          Key: {
+            [keys.profilesPk]: userId
+          }
+        })
+      );
+      if (!res.Item) return null;
+      const rawPrefs =
+        res.Item.preferences && typeof res.Item.preferences === 'object' ? res.Item.preferences : {};
+      return {
+        ...res.Item,
+        preferences: {
+          favoriteColors: String(rawPrefs.favoriteColors || ''),
+          hobbies: String(rawPrefs.hobbies || ''),
+          giftStyle: String(rawPrefs.giftStyle || ''),
+          avoidances: String(rawPrefs.avoidances || '')
+        }
+      };
+    },
+
+    /**
+     * Creates or updates a user profile keyed strictly by authenticated Cognito subject.
+     */
+    async upsertUserProfile(userId, updates) {
+      if (!userId) {
+        throw new Error('userId is required to persist profile.');
+      }
+
+      const now = new Date().toISOString();
+      const rawPrefs =
+        updates.preferences && typeof updates.preferences === 'object' ? updates.preferences : {};
+      const preferences = {
+        favoriteColors: String(rawPrefs.favoriteColors || ''),
+        hobbies: String(rawPrefs.hobbies || ''),
+        giftStyle: String(rawPrefs.giftStyle || ''),
+        avoidances: String(rawPrefs.avoidances || '')
+      };
+
+      const res = await docClient.send(
+        new UpdateCommand({
+          TableName: tables.profiles,
+          Key: {
+            [keys.profilesPk]: userId
+          },
+          UpdateExpression:
+            'SET fullName = :fullName, phone = :phone, emailNotifications = :emailNotifications, privacyMode = :privacyMode, preferences = :preferences, createdAt = if_not_exists(createdAt, :now), updatedAt = :now',
+          ExpressionAttributeValues: {
+            ':fullName': updates.fullName,
+            ':phone': updates.phone || '',
+            ':emailNotifications': Boolean(updates.emailNotifications),
+            ':privacyMode': Boolean(updates.privacyMode),
+            ':preferences': preferences,
+            ':now': now
+          },
+          ReturnValues: 'ALL_NEW'
+        })
+      );
+      return res.Attributes || null;
     },
 
     async getWishlist(eventId, userId) {

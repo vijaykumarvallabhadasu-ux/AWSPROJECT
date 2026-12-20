@@ -3,16 +3,8 @@
 /**
  * Local In-Memory Mock Database Repository (for local Express testing only).
  * Implements the exact same async repository interface as src/db/repositories.js
- * and pre-seeds sample Secret Santa events, participants, and wishlists.
+ * and starts completely empty with no seeded demo events or users.
  */
-
-const SAMPLE_USERS = {
-  'user-alex': { sub: 'user-alex', name: 'Alex Winter', email: 'alex.winter@example.com' },
-  'user-elena': { sub: 'user-elena', name: 'Elena Green', email: 'elena.green@example.com' },
-  'user-noah': { sub: 'user-noah', name: 'Noah Holly', email: 'noah.holly@example.com' },
-  'user-maya': { sub: 'user-maya', name: 'Maya Frost', email: 'maya.frost@example.com' },
-  'user-liam': { sub: 'user-liam', name: 'Liam Pine', email: 'liam.pine@example.com' }
-};
 
 function createLocalMockRepo() {
   const events = new Map();
@@ -20,150 +12,93 @@ function createLocalMockRepo() {
   const wishlists = new Map();
   const restrictions = new Map();
   const assignments = new Map();
-
-  // Seed sample events & participants
-  const now = '2026-12-18T10:00:00.000Z';
-  const seedEvents = [
-    {
-      eventId: 'evt-sample-office',
-      name: 'Winter Office Exchange',
-      description: 'Annual office Secret Santa swap with cocoa and festive treats.',
-      eventDate: '2026-12-22',
-      exchangeDate: '2026-12-22',
-      minBudget: 20,
-      maxBudget: 35,
-      maxParticipants: 16,
-      location: 'Main Office Lounge & Zoom',
-      organizerId: 'user-alex',
-      organizerName: 'Alex Winter',
-      inviteCode: 'OFFICE26',
-      status: 'OPEN',
-      createdAt: now,
-      updatedAt: now
-    },
-    {
-      eventId: 'evt-sample-family',
-      name: 'North Pole Family Swap',
-      description: 'Christmas Eve family gift exchange around the fireplace.',
-      eventDate: '2026-12-24',
-      exchangeDate: '2026-12-24',
-      minBudget: 30,
-      maxBudget: 50,
-      maxParticipants: 10,
-      location: 'Winter Family Home',
-      organizerId: 'user-elena',
-      organizerName: 'Elena Green',
-      inviteCode: 'FAMILY26',
-      status: 'OPEN',
-      createdAt: now,
-      updatedAt: now
-    }
-  ];
-
-  seedEvents.forEach((evt) => {
-    events.set(evt.eventId, evt);
-    participants.set(evt.eventId, new Map());
-  });
-
-  // Seed participants for Winter Office Exchange
-  ['user-alex', 'user-elena', 'user-noah', 'user-maya'].forEach((uid, idx) => {
-    const user = SAMPLE_USERS[uid];
-    participants.get('evt-sample-office').set(uid, {
-      eventId: 'evt-sample-office',
-      userId: uid,
-      name: user.name,
-      email: user.email,
-      role: idx === 0 ? 'HOST' : 'PARTICIPANT',
-      status: 'ACTIVE',
-      joinedAt: now
-    });
-  });
-
-  // Seed participants for North Pole Family Swap
-  ['user-elena', 'user-alex', 'user-liam'].forEach((uid, idx) => {
-    const user = SAMPLE_USERS[uid];
-    participants.get('evt-sample-family').set(uid, {
-      eventId: 'evt-sample-family',
-      userId: uid,
-      name: user.name,
-      email: user.email,
-      role: idx === 0 ? 'HOST' : 'PARTICIPANT',
-      status: 'ACTIVE',
-      joinedAt: now
-    });
-  });
-
-  // Seed sample wishlists for Winter Office Exchange
-  wishlists.set('evt-sample-office#user-elena', {
-    eventId: 'evt-sample-office',
-    userId: 'user-elena',
-    items: [
-      {
-        giftId: 'gift-seed-1',
-        name: 'Ceramic Pour-Over Dripper',
-        description: 'Forest green or cream ceramic finish.',
-        category: 'Home & Kitchen',
-        estimatedPrice: 28,
-        productLink: 'https://example.com/dripper'
-      }
-    ],
-    preferences: {
-      favoriteColors: 'Forest Green, Cream',
-      hobbies: 'Morning coffee, baking',
-      giftStyle: 'Cozy & practical',
-      avoidances: 'No hazelnuts'
-    }
-  });
-
-  wishlists.set('evt-sample-office#user-noah', {
-    eventId: 'evt-sample-office',
-    userId: 'user-noah',
-    items: [
-      {
-        giftId: 'gift-seed-2',
-        name: 'Merino Wool Winter Socks',
-        description: 'Size M/L warm crew socks.',
-        category: 'Cozy & Apparel',
-        estimatedPrice: 22,
-        productLink: ''
-      }
-    ],
-    preferences: {
-      favoriteColors: 'Burgundy, Charcoal',
-      hobbies: 'Hiking, board games',
-      giftStyle: 'Outdoorsy',
-      avoidances: 'None'
-    }
-  });
+  const profiles = new Map();
 
   return {
     async createEvent(record) {
-      events.set(record.eventId, { ...record });
-      return record;
+      const saved = {
+        ...record,
+        participantCount:
+          record.participantCount !== undefined ? Number(record.participantCount) : 0
+      };
+      events.set(record.eventId, saved);
+      return { ...saved };
     },
     async getEventById(eventId) {
       const evt = events.get(eventId);
       return evt ? { ...evt } : null;
     },
     async getEventByInviteCode(inviteCode) {
+      const normalized = String(inviteCode || '').trim().toUpperCase();
       for (const evt of events.values()) {
-        if (evt.inviteCode === inviteCode) return { ...evt };
+        if (evt.inviteCode === normalized) return { ...evt };
       }
       return null;
     },
-    async updateEventStatus(eventId, status, extra = {}) {
+    async updateEventStatus(eventId, status, extra = {}, options = {}) {
       const evt = events.get(eventId);
       if (!evt) return null;
+      if (options && options.expectedStatus && evt.status !== options.expectedStatus) {
+        const conflictErr = new Error('Secret Santa draw has already been completed for this event.');
+        conflictErr.name = 'DrawAlreadyCompletedError';
+        conflictErr.statusCode = 409;
+        throw conflictErr;
+      }
       const updated = { ...evt, status, ...extra, updatedAt: new Date().toISOString() };
       events.set(eventId, updated);
       return updated;
+    },
+    async updateEvent(eventId, updates = {}) {
+      const evt = events.get(eventId);
+      if (!evt) return null;
+      const ALLOWED_FIELDS = [
+        'name',
+        'description',
+        'eventDate',
+        'exchangeDate',
+        'minBudget',
+        'maxBudget',
+        'maxParticipants',
+        'location'
+      ];
+      const next = { ...evt };
+      for (const field of ALLOWED_FIELDS) {
+        if (updates[field] !== undefined) {
+          next[field] = updates[field];
+        }
+      }
+      next.updatedAt = new Date().toISOString();
+      events.set(eventId, next);
+      return { ...next };
     },
     async addParticipant(record) {
       if (!participants.has(record.eventId)) {
         participants.set(record.eventId, new Map());
       }
-      participants.get(record.eventId).set(record.userId, { ...record });
-      return record;
+      const evtParticipants = participants.get(record.eventId);
+      const existing = evtParticipants.get(record.userId);
+      if (existing && existing.status !== 'DROPPED') {
+        const dupErr = new Error('Participant is already an active member of this event.');
+        dupErr.name = 'AlreadyJoinedError';
+        dupErr.statusCode = 409;
+        throw dupErr;
+      }
+
+      const evt = events.get(record.eventId);
+      const activeCount = [...evtParticipants.values()].filter((p) => p.status !== 'DROPPED').length;
+      if (!evt || evt.status !== 'OPEN' || (evt.maxParticipants && activeCount >= evt.maxParticipants)) {
+        const capErr = new Error(
+          'Event is missing, closed for joining, or has reached maximum participant capacity.'
+        );
+        capErr.name = 'EventCapacityOrStatusError';
+        capErr.statusCode = 409;
+        throw capErr;
+      }
+
+      const saved = { ...record, status: record.status || 'ACTIVE' };
+      evtParticipants.set(record.userId, saved);
+      events.set(record.eventId, { ...evt, participantCount: activeCount + 1 });
+      return { ...saved };
     },
     async getParticipant(eventId, userId) {
       return participants.get(eventId)?.get(userId) || null;
@@ -188,31 +123,117 @@ function createLocalMockRepo() {
         dropReason: reason
       };
       participants.get(eventId).set(userId, updated);
+      const evt = events.get(eventId);
+      if (evt) {
+        const activeCount = [...participants.get(eventId).values()].filter(
+          (p) => p.status !== 'DROPPED'
+        ).length;
+        events.set(eventId, { ...evt, participantCount: activeCount });
+      }
       return updated;
     },
     async saveWishlist(eventId, userId, items, preferences) {
+      const existing = wishlists.get(`${eventId}#${userId}`);
+      const effectivePreferences =
+        preferences !== undefined ? preferences : (existing && existing.preferences) || {};
       const saved = {
         eventId,
         userId,
         items: items.map((item, idx) => ({
-          giftId: item.giftId || `gift-${Date.now()}-${idx}`,
           ...item,
+          giftId: item.giftId || `gift-${Date.now()}-${idx}`,
+          productLink: item.productLink || '',
           updatedAt: new Date().toISOString()
         })),
-        preferences: preferences || {}
+        preferences: effectivePreferences
       };
       wishlists.set(`${eventId}#${userId}`, saved);
-      return saved;
+      return {
+        ...saved,
+        items: saved.items.map((row) => ({ ...row }))
+      };
     },
     async getWishlist(eventId, userId) {
-      return (
-        wishlists.get(`${eventId}#${userId}`) || {
-          eventId,
-          userId,
-          items: [],
-          preferences: {}
+      const stored = wishlists.get(`${eventId}#${userId}`);
+      if (!stored) {
+        return { eventId, userId, items: [], preferences: {} };
+      }
+      return {
+        eventId,
+        userId,
+        items: stored.items.map((row) => ({ ...row })),
+        preferences: { ...(stored.preferences || {}) }
+      };
+    },
+    async updateWishlistItem(eventId, userId, giftId, updates) {
+      const stored = wishlists.get(`${eventId}#${userId}`);
+      const idx = stored ? stored.items.findIndex((row) => row.giftId === giftId) : -1;
+      if (idx === -1) {
+        const notFound = new Error('Wishlist item not found for this event.');
+        notFound.name = 'WishlistItemNotFoundError';
+        notFound.statusCode = 404;
+        throw notFound;
+      }
+      const updated = {
+        ...stored.items[idx],
+        ...updates,
+        giftId,
+        productLink: updates.productLink || '',
+        updatedAt: new Date().toISOString()
+      };
+      stored.items[idx] = updated;
+      return { ...updated };
+    },
+    async deleteWishlistItem(eventId, userId, giftId) {
+      const stored = wishlists.get(`${eventId}#${userId}`);
+      const idx = stored ? stored.items.findIndex((row) => row.giftId === giftId) : -1;
+      if (idx === -1) {
+        const notFound = new Error('Wishlist item not found for this event.');
+        notFound.name = 'WishlistItemNotFoundError';
+        notFound.statusCode = 404;
+        throw notFound;
+      }
+      stored.items.splice(idx, 1);
+      return { deleted: true, eventId, userId, giftId };
+    },
+    async getUserProfile(userId) {
+      const p = profiles.get(userId);
+      if (!p) return null;
+      return {
+        ...p,
+        preferences: {
+          favoriteColors: String((p.preferences && p.preferences.favoriteColors) || ''),
+          hobbies: String((p.preferences && p.preferences.hobbies) || ''),
+          giftStyle: String((p.preferences && p.preferences.giftStyle) || ''),
+          avoidances: String((p.preferences && p.preferences.avoidances) || '')
         }
-      );
+      };
+    },
+    async upsertUserProfile(userId, updates) {
+      const existing = profiles.get(userId);
+      const now = new Date().toISOString();
+      const rawPrefs =
+        updates.preferences && typeof updates.preferences === 'object' ? updates.preferences : {};
+      const saved = {
+        userId,
+        fullName: updates.fullName,
+        phone: updates.phone || '',
+        emailNotifications: Boolean(updates.emailNotifications),
+        privacyMode: Boolean(updates.privacyMode),
+        preferences: {
+          favoriteColors: String(rawPrefs.favoriteColors || ''),
+          hobbies: String(rawPrefs.hobbies || ''),
+          giftStyle: String(rawPrefs.giftStyle || ''),
+          avoidances: String(rawPrefs.avoidances || '')
+        },
+        createdAt: (existing && existing.createdAt) || now,
+        updatedAt: now
+      };
+      profiles.set(userId, saved);
+      return {
+        ...saved,
+        preferences: { ...saved.preferences }
+      };
     },
     async saveRestrictions(eventId, list) {
       restrictions.set(eventId, [...list]);
@@ -236,6 +257,5 @@ function createLocalMockRepo() {
 }
 
 module.exports = {
-  SAMPLE_USERS,
   createLocalMockRepo
 };

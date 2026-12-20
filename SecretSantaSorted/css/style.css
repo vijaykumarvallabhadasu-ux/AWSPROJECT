@@ -1,31 +1,37 @@
 /* ==========================================================================
-   Secret Santa, Sorted — Homepage Stylesheet
-   Palette: Cranberry Red, Snow White, Forest Green, and Warm Gold
+   Secret Santa, Sorted — Shared Design System & Homepage Stylesheet
+   Unified Palette:
+     Deep forest green: #123B2A
+     Dark green:        #0B241B
+     Warm cream:        #FFF9EF
+     Soft gold:         #D6B56D
+     Christmas red:     #B84040
+     White:             #FFFFFF
    ========================================================================== */
 
 :root {
-  /* Primary Christmas Palette */
-  --color-red: #b91c1c;
-  --color-red-dark: #991b1b;
-  --color-red-soft: #fef2f2;
+  /* Primary Christmas SaaS Palette */
+  --color-red: #b84040;
+  --color-red-dark: #942e2e;
+  --color-red-soft: #fdf2f2;
 
-  --color-green: #14532d;
-  --color-green-deep: #0d3b1e;
-  --color-green-mid: #166534;
-  --color-green-soft: #ecfdf5;
+  --color-green: #123b2a;
+  --color-green-deep: #0b241b;
+  --color-green-mid: #1a523b;
+  --color-green-soft: #eef6f2;
 
-  --color-gold: #d4af37;
-  --color-gold-dark: #a98316;
-  --color-gold-light: #fde68a;
-  --color-gold-soft: #fef9e7;
+  --color-gold: #d6b56d;
+  --color-gold-dark: #8e6c28;
+  --color-gold-light: #ecd7a0;
+  --color-gold-soft: #fff9ef;
 
   /* Neutrals */
   --color-white: #ffffff;
-  --color-snow: #fffdf9;
-  --color-surface: #f7faf7;
-  --color-border: #e5e7eb;
-  --color-text: #1f2937;
-  --color-text-muted: #4b5563;
+  --color-snow: #fff9ef;
+  --color-surface: #f8f4ea;
+  --color-border: #e5dfd1;
+  --color-text: #16261f;
+  --color-text-muted: #52635b;
 
   /* Typography */
   --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
@@ -35,10 +41,10 @@
   --container-max: 1160px;
   --radius-sm: 10px;
   --radius-md: 16px;
-  --radius-lg: 22px;
-  --shadow-sm: 0 4px 12px rgba(20, 83, 45, 0.06);
-  --shadow-md: 0 14px 32px rgba(20, 83, 45, 0.1);
-  --shadow-lg: 0 24px 48px rgba(7, 31, 16, 0.28);
+  --radius-lg: 24px;
+  --shadow-sm: 0 4px 14px rgba(11, 36, 27, 0.06);
+  --shadow-md: 0 14px 34px rgba(11, 36, 27, 0.1);
+  --shadow-lg: 0 26px 56px rgba(7, 24, 18, 0.3);
   --transition: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -80,6 +86,10 @@ a {
 
 ul {
   list-style: none;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .skip-link {
@@ -259,6 +269,58 @@ ul {
   }
 }
 
+/* Sitewide Subtle White Winter Snowfall Background */
+.site-snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.winter-flake {
+  position: absolute;
+  top: -14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(229, 240, 249, 0.85) 65%,
+    rgba(190, 214, 234, 0.36) 100%
+  );
+  box-shadow: 0 0 6px rgba(130, 166, 198, 0.28);
+  will-change: transform;
+  animation: winterSnowFall linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-snowfall,
+  .winter-flake {
+    display: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes winterSnowFall {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--flake-drift, 14px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(calc(var(--flake-drift, 14px) * -0.5), 108vh, 0);
+  }
+}
+
+.section,
+.site-footer,
+.auth-split {
+  position: relative;
+  z-index: 2;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -393,9 +455,9 @@ ul {
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--color-border);
+  background-color: rgba(255, 249, 239, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(214, 181, 109, 0.32);
   transition: box-shadow var(--transition);
 }
 
@@ -484,6 +546,22 @@ ul {
   color: var(--color-green);
 }
 
+.nav-user-email {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-green);
+  background-color: var(--color-green-soft);
+  border: 1px solid rgba(20, 83, 45, 0.2);
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+}
+
 /* Mobile Toggle Button */
 .nav-toggle {
   display: none;
@@ -514,7 +592,7 @@ ul {
 .hero {
   position: relative;
   overflow: hidden;
-  background: radial-gradient(circle at top right, #1b6b3a 0%, var(--color-green) 42%, var(--color-green-deep) 100%);
+  background: radial-gradient(circle at top right, #1b543c 0%, var(--color-green) 46%, var(--color-green-deep) 100%);
   color: var(--color-white);
   padding: 5.25rem 0 5.75rem;
 }
@@ -523,8 +601,8 @@ ul {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 15% 22%, rgba(212, 175, 55, 0.16) 0%, transparent 35%),
-    radial-gradient(circle at 85% 78%, rgba(185, 28, 28, 0.28) 0%, transparent 40%);
+    radial-gradient(circle at 14% 20%, rgba(214, 181, 109, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 86% 80%, rgba(184, 64, 64, 0.22) 0%, transparent 42%);
   pointer-events: none;
 }
 
@@ -625,134 +703,51 @@ ul {
   animation: fadeUpIn 0.95s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.preview-card {
+.hero-illustration-card {
   position: relative;
   overflow: hidden;
-  background-color: var(--color-white);
-  color: var(--color-text);
   border-radius: var(--radius-lg);
   padding: 2rem 1.75rem 1.75rem;
+  background: linear-gradient(155deg, rgba(11, 36, 27, 0.92) 0%, rgba(18, 59, 42, 0.96) 100%);
+  border: 1px solid rgba(214, 181, 109, 0.42);
   box-shadow: var(--shadow-lg);
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  animation: floatCard 5.5s ease-in-out infinite;
 }
 
-.preview-ribbon {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-  background: linear-gradient(90deg, var(--color-red) 0%, var(--color-gold) 50%, var(--color-green) 100%);
+.hero-illustration-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+  filter: drop-shadow(0 18px 30px rgba(4, 18, 13, 0.4));
 }
 
-.preview-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.35rem;
-}
-
-.preview-eyebrow {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-red);
-  margin-bottom: 0.2rem;
-}
-
-.preview-title {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  color: var(--color-green);
-}
-
-.status-pill {
-  background-color: var(--color-gold-soft);
-  color: var(--color-gold-dark);
-  border: 1px solid rgba(212, 175, 55, 0.55);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.28rem 0.75rem;
-  border-radius: 999px;
-}
-
-.preview-meta {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
-}
-
-.meta-box {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: 0.8rem 0.6rem;
-  text-align: center;
-}
-
-.meta-label {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  margin-bottom: 0.2rem;
-}
-
-.meta-value {
-  font-size: 1rem;
-  color: var(--color-green);
-}
-
-.preview-divider {
-  height: 1px;
-  background-color: var(--color-border);
-  margin: 1.35rem 0;
-}
-
-.preview-match-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-muted);
-  margin-bottom: 0.65rem;
-}
-
-.match-box {
+.hero-illustration-caption {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(214, 181, 109, 0.24);
   display: flex;
   align-items: center;
-  gap: 0.9rem;
-  background-color: var(--color-red-soft);
-  border: 1px solid rgba(185, 28, 28, 0.2);
-  border-radius: var(--radius-md);
-  padding: 0.95rem 1rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
-.match-avatar {
-  flex-shrink: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 0.95rem;
-  background-color: var(--color-green);
+.hero-caption-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
   color: var(--color-gold-light);
-  border: 2px solid var(--color-gold);
 }
 
-.match-name {
+.hero-caption-pill {
+  font-size: 0.76rem;
   font-weight: 700;
-  color: var(--color-green);
-  margin-bottom: 0.15rem;
-}
-
-.match-note {
-  font-size: 0.86rem;
-  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.32rem 0.78rem;
+  border-radius: 999px;
+  background-color: rgba(255, 249, 239, 0.12);
+  color: var(--color-gold);
+  border: 1px solid rgba(214, 181, 109, 0.4);
 }
 
 .ornament-badge {
@@ -761,13 +756,13 @@ ul {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background-color: var(--color-white);
+  background-color: var(--color-snow);
   color: var(--color-green);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.45rem 0.9rem;
   border-radius: 999px;
-  border: 1px solid rgba(212, 175, 55, 0.65);
+  border: 1px solid rgba(214, 181, 109, 0.65);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 }
 
@@ -918,15 +913,15 @@ ul {
 
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.4rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
 }
 
 .feature-card {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  padding: 2rem 1.45rem;
+  padding: 2rem 1.55rem;
   box-shadow: var(--shadow-sm);
   transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
 }
@@ -975,7 +970,7 @@ ul {
 }
 
 /* ==========================================================================
-   How It Works Section (Four Steps)
+   How It Works Section (Three Steps)
    ========================================================================== */
 .section-steps {
   background-color: var(--color-white);
@@ -983,8 +978,8 @@ ul {
 
 .steps-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.4rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
 }
 
 .step-card {
@@ -1039,9 +1034,9 @@ ul {
    CTA Banner & Footer
    ========================================================================== */
 .cta-banner {
-  background: linear-gradient(125deg, var(--color-red-dark) 0%, var(--color-red) 100%);
+  background: linear-gradient(135deg, var(--color-green-deep) 0%, var(--color-green) 58%, #184e38 100%);
   color: var(--color-white);
-  padding: 3.75rem 0;
+  padding: 4.1rem 0;
   border-top: 4px solid var(--color-gold);
 }
 
@@ -1192,9 +1187,14 @@ ul {
     grid-template-columns: 1fr;
   }
 
-  .features-grid,
-  .steps-grid {
+  .features-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .steps-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1253,9 +1253,14 @@ ul {
 
   .hero-content,
   .hero-visual,
-  .preview-card,
-  .snowflake {
+  .hero-illustration-card,
+  .snowflake,
+  .winter-flake {
     animation: none !important;
+  }
+
+  .site-snowfall {
+    display: none !important;
   }
 
   .reveal-on-scroll {

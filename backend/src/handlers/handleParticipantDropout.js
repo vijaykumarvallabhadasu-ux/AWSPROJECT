@@ -35,7 +35,8 @@ function createHandler(deps = {}) {
       .map((p) => p.userId);
 
     // If assignments were not generated yet, simply return updated participant count.
-    if (eventRecord.status !== 'ASSIGNED') {
+    const isDrawn = eventRecord.status === 'DRAW_COMPLETED' || eventRecord.status === 'ASSIGNED';
+    if (!isDrawn) {
       return jsonResponse(200, {
         message: 'Participant marked as dropped.',
         eventId,
@@ -84,7 +85,7 @@ function createHandler(deps = {}) {
     }));
 
     await repo.replaceAssignments(eventId, records);
-    await repo.updateEventStatus(eventId, 'ASSIGNED', { lastAssignedAt: assignedAt });
+    await repo.updateEventStatus(eventId, 'DRAW_COMPLETED', { lastAssignedAt: assignedAt });
 
     // Security: Do NOT return individual pairings in the response.
     return jsonResponse(200, {

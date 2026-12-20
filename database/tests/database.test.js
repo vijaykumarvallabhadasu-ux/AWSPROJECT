@@ -49,7 +49,7 @@ function createRepoWithMock() {
 test('table definitions and sample records align with Member 3 key & attribute conventions', () => {
   const cfg = getTableConfig();
   const defs = buildTableDefinitions(cfg);
-  assert.equal(defs.length, 5);
+  assert.equal(defs.length, 6);
   assert.deepEqual(
     defs.map((d) => d.TableName),
     [
@@ -57,7 +57,8 @@ test('table definitions and sample records align with Member 3 key & attribute c
       'SecretSantaParticipants',
       'SecretSantaWishlists',
       'SecretSantaRestrictions',
-      'SecretSantaAssignments'
+      'SecretSantaAssignments',
+      'SecretSantaProfiles'
     ]
   );
 
@@ -471,4 +472,263 @@ test('concurrent joins respect capacity, sentinel locks stay hidden, and >100-it
   // Dropped g-109 assignment is deleted and no stale records remain
   assert.equal(await repo.getAssignmentForGiver('evt-cap', 'g-109'), null);
   assert.equal((await repo.getAssignmentForGiver('evt-cap', 'g-104')).recipientId, 'g-0');
+});
+
+test('addParticipant fails closed when TransactWriteCommand is missing or participantCount is absent', async () => {
+  const docClient = createMockDynamoClient();
+  const { TransactWriteCommand: _omitted, ...sdkWithoutTx } = MOCK_SDK_COMMANDS;
+  const repoWithoutTx = createDatabaseRepository({ docClient, sdk: sdkWithoutTx });
+
+  await repoWithoutTx.createEvent({
+    eventId: 'evt-notx',
+    name: 'No Transaction Test',
+    eventDate: '2026-12-25',
+    maxParticipants: 5,
+    organizerId: 'host-1',
+    organizerName: 'Host One',
+    inviteCode: 'NOTX26',
+    status: 'OPEN'
+  });
+
+  await assert.rejects(
+    () =>
+      repoWithoutTx.addParticipant({
+        eventId: 'evt-notx',
+        userId: 'u-1',
+        name: 'User One',
+        email: 'u1@example.com',
+        role: 'PARTICIPANT',
+        status: 'ACTIVE'
+      }),
+    (err) =>
+      err.name === 'MissingTransactionSupportError' &&
+      err.statusCode === 500 &&
+      /TransactWriteCommand/i.test(err.message)
+  );
+  assert.equal(await repoWithoutTx.getParticipant('evt-notx', 'u-1'), null);
+
+  // Also verify an event record lacking participantCount does not bypass capacity checks
+  const { PutCommand } = MOCK_SDK_COMMANDS;
+  const rawMock = createMockDynamoClient();
+  const repoWithTx = createDatabaseRepository({ docClient: rawMock, sdk: MOCK_SDK_COMMANDS });
+  await rawMock.send(
+    new PutCommand({
+      TableName: 'SecretSantaEvents',
+      Item: {
+        eventId: 'evt-nocount',
+        name: 'Missing Count Event',
+        maxParticipants: 2,
+        status: 'OPEN'
+      }
+    })
+  );
+
+  await assert.rejects(
+    () =>
+      repoWithTx.addParticipant({
+        eventId: 'evt-nocount',
+        userId: 'u-2',
+        name: 'User Two',
+        email: 'u2@example.com',
+        role: 'PARTICIPANT',
+        status: 'ACTIVE'
+      }),
+    (err) => err.name === 'EventCapacityOrStatusError' && err.statusCode === 409
+  );
+});
+
+test('BatchWrite retries unprocessed items with exponential backoff and throws after retry limit', async () => {
+  const docClient = createMockDynamoClient();
+  const repo = createDatabaseRepository({
+    docClient,
+    sdk: MOCK_SDK_COMMANDS,
+    batchWriteMaxAttempts: 4,
+    batchWriteBaseDelayMs: 5
+  });
+
+  await repo.createEvent({
+    eventId: 'evt-bw',
+    name: 'BatchWrite Retry Event',
+    eventDate: '2026-12-25',
+    maxParticipants: 200,
+    organizerId: 'host-bw',
+    organizerName: 'Host BW',
+    inviteCode: 'BW26',
+    status: 'OPEN'
+  });
+
+  // Build 105 assignments (> 100 so BatchWrite path is used)
+  const assignments = [];
+  for (let i = 0; i < 105; i += 1) {
+    assignments.push({
+      giverId: `bw-g-${i}`,
+      recipientId: `bw-g-${(i + 1) % 105}`
+    });
+  }
+
+  // First BatchWrite chunk leaves 3 items unprocessed; second call (retry of 3 items) leaves 1;
+  // third call succeeds, and remaining chunks succeed normally.
+  docClient.clearCommandLog();
+  docClient.queueBatchUnprocessedBehavior([3, 1]);
+  const writtenCount = await repo.replaceAssignments('evt-bw', assignments);
+  assert.equal(writtenCount, 105);
+
+  const batchCalls = docClient.getCommandLog().filter((entry) => entry.type === 'BatchWrite');
+  // 105 items = 5 chunks (25, 25, 25, 25, 5) + 2 retries for chunk 1 = 7 BatchWrite calls
+  assert.equal(batchCalls.length, 7);
+  assert.equal((await repo.getAssignmentForGiver('evt-bw', 'bw-g-24')).recipientId, 'bw-g-25');
+  assert.equal((await repo.getAssignmentForGiver('evt-bw', 'bw-g-104')).recipientId, 'bw-g-0');
+
+  // Exhaust retry limit: leave 2 items unprocessed across all 4 attempts
+  docClient.clearCommandLog();
+  docClient.queueBatchUnprocessedBehavior([2, 2, 2, 2]);
+  await assert.rejects(
+    () => repo.replaceAssignments('evt-bw', assignments),
+    (err) =>
+      err.name === 'BatchWriteUnprocessedItemsError' &&
+      err.statusCode === 500 &&
+      /unprocessed item/i.test(err.message) &&
+      Array.isArray(err.unprocessedItems.SecretSantaAssignments) &&
+      err.unprocessedItems.SecretSantaAssignments.length === 2
+  );
+
+  const failedBatchCalls = docClient.getCommandLog().filter((entry) => entry.type === 'BatchWrite');
+  assert.equal(failedBatchCalls.length, 4);
+});
+
+test('repository supports item-level wishlist update/delete and isolated user profile persistence', async () => {
+  const { repo } = createRepoWithMock();
+
+  await repo.createEvent({
+    eventId: 'evt-wl-1',
+    name: 'Wishlist Scoping Event',
+    eventDate: '2026-12-24',
+    maxParticipants: 5,
+    organizerId: 'user-a',
+    organizerName: 'User A',
+    inviteCode: 'WL26A',
+    status: 'OPEN'
+  });
+
+  const saved = await repo.saveWishlist(
+    'evt-wl-1',
+    'user-a',
+    [
+      {
+        name: 'Board Game',
+        description: 'Cooperative strategy game',
+        category: 'Games & Hobbies',
+        estimatedPrice: 35,
+        productLink: 'https://example.com/game'
+      }
+    ],
+    { favoriteColors: 'Emerald' }
+  );
+  assert.equal(saved.items.length, 1);
+  const giftId = saved.items[0].giftId;
+  assert.ok(giftId);
+
+  // Saving new items without preferences preserves existing __PREFERENCES__
+  const resaved = await repo.saveWishlist('evt-wl-1', 'user-a', [
+    ...saved.items,
+    {
+      name: 'Tea Kettle',
+      description: 'Stainless steel kettle',
+      category: 'Home & Kitchen',
+      estimatedPrice: 40
+    }
+  ]);
+  assert.equal(resaved.items.length, 2);
+  assert.equal(resaved.preferences.favoriteColors, 'Emerald');
+
+  // Update item strictly for (evt-wl-1, user-a, giftId)
+  const updated = await repo.updateWishlistItem('evt-wl-1', 'user-a', giftId, {
+    name: 'Deluxe Board Game',
+    description: 'Updated expansion edition',
+    category: 'Games & Hobbies',
+    estimatedPrice: 42,
+    productLink: 'https://example.com/deluxe-game'
+  });
+  assert.equal(updated.name, 'Deluxe Board Game');
+  assert.equal(updated.estimatedPrice, 42);
+
+  // Another user cannot update or delete user-a's item
+  await assert.rejects(
+    () =>
+      repo.updateWishlistItem('evt-wl-1', 'user-b', giftId, {
+        name: 'Hijacked',
+        description: 'Should fail',
+        category: 'Other',
+        estimatedPrice: 10
+      }),
+    (err) => err.name === 'WishlistItemNotFoundError' && err.statusCode === 404
+  );
+  await assert.rejects(
+    () => repo.deleteWishlistItem('evt-wl-1', 'user-b', giftId),
+    (err) => err.name === 'WishlistItemNotFoundError' && err.statusCode === 404
+  );
+
+  // Delete item for user-a
+  await repo.deleteWishlistItem('evt-wl-1', 'user-a', giftId);
+  const afterDelete = await repo.getWishlist('evt-wl-1', 'user-a');
+  assert.equal(afterDelete.items.length, 1);
+  assert.equal(afterDelete.items[0].name, 'Tea Kettle');
+
+  // Profile persistence and user isolation
+  assert.equal(await repo.getUserProfile('user-a'), null);
+  const pA1 = await repo.upsertUserProfile('user-a', {
+    fullName: 'Alice Snow',
+    phone: '+1 555 111 2222',
+    emailNotifications: false,
+    privacyMode: true,
+    preferences: {
+      favoriteColors: 'Forest Green',
+      hobbies: 'Ceramics',
+      giftStyle: 'Handmade',
+      avoidances: 'Wool'
+    }
+  });
+  assert.equal(pA1.fullName, 'Alice Snow');
+  assert.equal(pA1.emailNotifications, false);
+  assert.equal(pA1.preferences.favoriteColors, 'Forest Green');
+
+  await repo.upsertUserProfile('user-b', {
+    fullName: 'Bob Pine',
+    phone: '+1 555 333 4444',
+    emailNotifications: true,
+    privacyMode: false
+  });
+
+  const fetchedA = await repo.getUserProfile('user-a');
+  const fetchedB = await repo.getUserProfile('user-b');
+  assert.equal(fetchedA.fullName, 'Alice Snow');
+  assert.deepEqual(fetchedA.preferences, {
+    favoriteColors: 'Forest Green',
+    hobbies: 'Ceramics',
+    giftStyle: 'Handmade',
+    avoidances: 'Wool'
+  });
+  assert.equal(fetchedB.fullName, 'Bob Pine');
+  assert.deepEqual(fetchedB.preferences, {
+    favoriteColors: '',
+    hobbies: '',
+    giftStyle: '',
+    avoidances: ''
+  });
+
+  // Event partial update preserves identity/ownership/inviteCode/status while updating allowed fields
+  const editedEvt = await repo.updateEvent('evt-wl-1', {
+    name: 'Wishlist Test Event Updated',
+    description: 'Updated gathering details',
+    location: 'Fireplace Lounge',
+    organizerId: 'hijacked-org',
+    inviteCode: 'HACKED99',
+    status: 'HACKED'
+  });
+  assert.equal(editedEvt.name, 'Wishlist Test Event Updated');
+  assert.equal(editedEvt.description, 'Updated gathering details');
+  assert.equal(editedEvt.location, 'Fireplace Lounge');
+  assert.equal(editedEvt.organizerId, 'user-a');
+  assert.equal(editedEvt.status, 'OPEN');
+  assert.equal(await repo.updateEvent('INVITE#ABCD', { name: 'Bad' }), null);
 });

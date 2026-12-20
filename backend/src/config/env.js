@@ -47,7 +47,8 @@ function getConfig() {
       participants: getEnv('PARTICIPANTS_TABLE_NAME', '<MEMBER4_PARTICIPANTS_TABLE_NAME>'),
       wishlists: getEnv('WISHLISTS_TABLE_NAME', '<MEMBER4_WISHLISTS_TABLE_NAME>'),
       restrictions: getEnv('RESTRICTIONS_TABLE_NAME', '<MEMBER4_RESTRICTIONS_TABLE_NAME>'),
-      assignments: getEnv('ASSIGNMENTS_TABLE_NAME', '<MEMBER4_ASSIGNMENTS_TABLE_NAME>')
+      assignments: getEnv('ASSIGNMENTS_TABLE_NAME', '<MEMBER4_ASSIGNMENTS_TABLE_NAME>'),
+      profiles: getEnv('PROFILES_TABLE_NAME', 'SecretSantaProfiles')
     },
     keys: {
       eventsPk: getEnv('EVENTS_PK', 'eventId'),
@@ -63,7 +64,8 @@ function getConfig() {
       restrictionsPk: getEnv('RESTRICTIONS_PK', 'eventId'),
       restrictionsSk: getEnv('RESTRICTIONS_SK', 'restrictionId'),
       assignmentsPk: getEnv('ASSIGNMENTS_PK', 'eventId'),
-      assignmentsSk: getEnv('ASSIGNMENTS_SK', 'giverId')
+      assignmentsSk: getEnv('ASSIGNMENTS_SK', 'giverId'),
+      profilesPk: getEnv('PROFILES_PK', 'userId')
     }
   };
 }

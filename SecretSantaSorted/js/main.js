@@ -28,7 +28,7 @@ window.SantaUI = {
    * @returns {string}
    */
   escapeHtml(value) {
-    return String(value)
+    return String(value ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
@@ -120,8 +120,11 @@ window.SantaUI = {
     if (!button) return;
 
     if (isLoading) {
-      if (!button.dataset.originalLabel) {
+      if (!button.classList.contains('is-loading')) {
         button.dataset.originalLabel = button.textContent.trim();
+        if (typeof button.innerHTML === 'string') {
+          button.dataset.originalHtml = button.innerHTML;
+        }
       }
       button.classList.add('is-loading');
       button.disabled = true;
@@ -131,8 +134,13 @@ window.SantaUI = {
       button.classList.remove('is-loading');
       button.disabled = false;
       button.removeAttribute('aria-busy');
-      if (button.dataset.originalLabel) {
+      if (button.dataset.originalHtml !== undefined) {
+        button.innerHTML = button.dataset.originalHtml;
+        delete button.dataset.originalHtml;
+        delete button.dataset.originalLabel;
+      } else if (button.dataset.originalLabel) {
         button.textContent = button.dataset.originalLabel;
+        delete button.dataset.originalLabel;
       }
     }
   },
@@ -152,15 +160,65 @@ window.SantaUI = {
     sharedToastTimer = setTimeout(() => {
       toastEl.hidden = true;
     }, 3500);
+  },
+
+  /**
+   * Injects a lightweight, non-blocking sitewide winter snowfall layer while
+   * honoring `prefers-reduced-motion` accessibility settings.
+   */
+  initWinterSnowfall() {
+    if (!document || !document.body) return;
+    if (document.getElementById('winter-snowfall-layer')) return;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const layer = document.createElement('div');
+    layer.id = 'winter-snowfall-layer';
+    layer.className = 'site-snowfall';
+    layer.setAttribute('aria-hidden', 'true');
+
+    const isNarrow = typeof window !== 'undefined' && Number(window.innerWidth || 1280) <= 640;
+    const flakeCount = isNarrow ? 12 : 22;
+
+    for (let i = 0; i < flakeCount; i++) {
+      const flake = document.createElement('span');
+      flake.className = 'winter-flake';
+      const leftPct = Math.round(((i + 0.5) / flakeCount) * 96 + (i % 3) * 1.1);
+      const sizePx = 4 + (i % 5); // 4px - 8px
+      const durationSec = 10 + (i % 7) * 1.3; // 10s - 17.8s
+      const delaySec = -((i * 1.45) % durationSec);
+      const driftPx = ((i % 2 === 0 ? 1 : -1) * (8 + (i % 4) * 4));
+      const opacity = (0.45 + (i % 4) * 0.08).toFixed(2);
+
+      flake.style.left = `${Math.min(98, leftPct)}%`;
+      flake.style.width = `${sizePx}px`;
+      flake.style.height = `${sizePx}px`;
+      flake.style.opacity = opacity;
+      flake.style.animationDuration = `${durationSec.toFixed(1)}s`;
+      flake.style.animationDelay = `${delaySec.toFixed(2)}s`;
+      if (flake.style && typeof flake.style.setProperty === 'function') {
+        flake.style.setProperty('--flake-drift', `${driftPx}px`);
+      }
+
+      layer.appendChild(flake);
+    }
+
+    document.body.insertBefore(layer, document.body.firstChild || null);
   }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+  window.SantaUI.initWinterSnowfall();
   initMobileNav();
   initHeaderScrollState();
   initActiveSectionHighlight();
   initScrollReveal();
   updateFooterYear();
+  initPublicAuthState();
 });
 
 /**
@@ -214,7 +272,7 @@ function initHeaderScrollState() {
  */
 function initActiveSectionHighlight() {
   const navLinks = document.querySelectorAll('.nav-link[data-nav-section]');
-  const sections = ['home', 'about', 'features']
+  const sections = ['home', 'features', 'how-it-works', 'about']
     .map((id) => document.getElementById(id))
     .filter(Boolean);
 
@@ -281,5 +339,91 @@ function updateFooterYear() {
   const yearEl = document.getElementById('current-year');
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
+  }
+}
+
+/**
+ * Syncs public navigation (index.html, login.html, register.html) with the active Cognito session.
+ */
+async function initPublicAuthState() {
+  if (document.body.classList.contains('dashboard-page') || !window.SantaApi) {
+    return;
+  }
+
+  let session = null;
+
+  if (typeof window.SantaApi.getAuthSession === 'function') {
+    session = await window.SantaApi.getAuthSession();
+  }
+
+  syncPublicNavbarAuthState(session);
+}
+
+/**
+ * Updates #primary-nav login/register links and homepage CTAs for signed-in users.
+ * @param {any|null} session
+ */
+function syncPublicNavbarAuthState(session) {
+  const navList = document.querySelector('#primary-nav .nav-list');
+  if (!navList) return;
+
+  const isAuthPage =
+    document.body.classList.contains('auth-page') ||
+    Boolean(document.getElementById('login-form') || document.getElementById('register-form'));
+
+  if (session && session.user) {
+    const loginLinkItem = navList.querySelector('a[href="login.html"]')?.closest('li');
+    const registerLinkItem = navList.querySelector('a[href="register.html"]')?.closest('li');
+    if (loginLinkItem) loginLinkItem.remove();
+    if (registerLinkItem) registerLinkItem.remove();
+
+    const displayLabel = session.user.email || session.user.name || 'Signed in';
+
+    if (!document.getElementById('nav-user-email')) {
+      const emailLi = document.createElement('li');
+      const emailSpan = document.createElement('span');
+      emailSpan.id = 'nav-user-email';
+      emailSpan.className = 'nav-user-email';
+      emailSpan.title = displayLabel;
+      emailSpan.textContent = displayLabel;
+      emailLi.appendChild(emailSpan);
+
+      const dashLi = document.createElement('li');
+      const dashLink = document.createElement('a');
+      dashLink.href = 'dashboard.html';
+      dashLink.className = 'nav-link nav-link-auth';
+      dashLink.textContent = 'Dashboard';
+      dashLi.appendChild(dashLink);
+
+      const logoutLi = document.createElement('li');
+      const logoutBtn = document.createElement('button');
+      logoutBtn.type = 'button';
+      logoutBtn.id = 'nav-logout-btn';
+      logoutBtn.className = 'btn btn-primary btn-sm';
+      logoutBtn.textContent = 'Logout';
+      logoutBtn.addEventListener('click', async () => {
+        window.SantaUI.setButtonLoading(logoutBtn, true, 'Signing Out...');
+        try {
+          await window.SantaApi.signOutUser();
+        } catch (err) {
+          window.SantaUI.setButtonLoading(logoutBtn, false);
+          window.SantaUI.showToast((err && err.message) || 'Unable to sign out.');
+        }
+      });
+      logoutLi.appendChild(logoutBtn);
+
+      navList.appendChild(emailLi);
+      navList.appendChild(dashLi);
+      navList.appendChild(logoutLi);
+    }
+
+    if (!isAuthPage) {
+      document
+        .querySelectorAll('.hero-actions a[href="register.html"], .cta-actions a[href="register.html"], .about-actions a[href="register.html"]')
+        .forEach((cta) => {
+          cta.href = 'dashboard.html';
+          cta.textContent = 'Open Dashboard';
+        });
+    }
   }
 }

@@ -27,15 +27,57 @@ function getJwtVerifier() {
   return cachedVerifier;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuidOrEmailCandidate(value, sub) {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return true;
+  if (sub && trimmed === String(sub)) return true;
+  if (UUID_RE.test(trimmed)) return true;
+  if (trimmed.includes('@')) return true;
+  return false;
+}
+
+function formatNameFromEmailLocalPart(email) {
+  const raw = String(email || '').trim();
+  const atIndex = raw.indexOf('@');
+  if (atIndex <= 0) return '';
+  const local = raw.slice(0, atIndex).replace(/[._-]+/g, ' ').trim();
+  if (!local || UUID_RE.test(local)) return '';
+  return local.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 function extractUserFromClaims(claims) {
   if (!claims || !claims.sub) {
     throw createHttpError(401, 'Unauthorized: Missing verified user subject claim.', 'UNAUTHORIZED');
   }
 
+  const sub = String(claims.sub);
+  const email = claims.email ? String(claims.email) : '';
+  const givenFamily = [claims.given_name, claims.family_name].filter(Boolean).join(' ').trim();
+  const candidates = [
+    claims.name,
+    givenFamily,
+    claims.preferred_username,
+    claims['cognito:username']
+  ];
+
+  let resolvedName = '';
+  for (const cand of candidates) {
+    if (!isUuidOrEmailCandidate(cand, sub)) {
+      resolvedName = String(cand).trim();
+      break;
+    }
+  }
+
+  if (!resolvedName && email) {
+    resolvedName = formatNameFromEmailLocalPart(email);
+  }
+
   return {
-    sub: String(claims.sub),
-    email: claims.email ? String(claims.email) : '',
-    name: claims.name ? String(claims.name) : claims['cognito:username'] || 'Participant'
+    sub,
+    email,
+    name: resolvedName || 'Secret Santa Participant'
   };
 }
 
@@ -143,5 +185,6 @@ function assertParticipant(participantRecord) {
 module.exports = {
   assertOrganizer,
   assertParticipant,
-  authenticateRequest
+  authenticateRequest,
+  extractUserFromClaims
 };

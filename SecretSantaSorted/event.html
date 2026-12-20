@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,26 +10,24 @@
   <!-- Google Fonts matching Homepage & Dashboard -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
 
   <!-- Shared & Dashboard Stylesheets -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/dashboard.css">
 </head>
+
 <body class="dashboard-page">
   <a class="skip-link" href="#event-main">Skip to event management content</a>
 
   <!-- Mobile Header Bar -->
   <header class="mobile-topbar">
-    <button
-      type="button"
-      class="sidebar-toggle"
-      id="sidebar-toggle"
-      aria-label="Open navigation sidebar"
-      aria-expanded="false"
-      aria-controls="dashboard-sidebar"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="Open navigation sidebar"
+      aria-expanded="false" aria-controls="dashboard-sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round" aria-hidden="true">
         <line x1="3" y1="6" x2="21" y2="6"></line>
         <line x1="3" y1="12" x2="21" y2="12"></line>
         <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -40,7 +39,7 @@
     </a>
 
     <div class="user-chip" aria-label="Signed in user">
-      <span class="user-avatar" aria-hidden="true">AW</span>
+      <span class="user-avatar" aria-hidden="true">--</span>
     </div>
   </header>
 
@@ -52,7 +51,8 @@
       <div class="sidebar-header">
         <a href="index.html" class="brand sidebar-brand" aria-label="Secret Santa, Sorted Home">
           <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
               <rect x="3" y="8" width="18" height="4" rx="1"></rect>
               <path d="M12 8v13"></path>
               <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
@@ -63,7 +63,8 @@
         </a>
 
         <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close sidebar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
@@ -71,10 +72,10 @@
       </div>
 
       <div class="sidebar-profile">
-        <div class="user-avatar user-avatar-lg" aria-hidden="true">AW</div>
+        <div class="user-avatar user-avatar-lg" aria-hidden="true">--</div>
         <div>
-          <p class="sidebar-user-name">Alex Winter</p>
-          <p class="sidebar-user-role">Holiday Organizer</p>
+          <p class="sidebar-user-name">Loading...</p>
+          <p class="sidebar-user-role"></p>
         </div>
       </div>
 
@@ -82,7 +83,8 @@
         <ul class="sidebar-menu">
           <li>
             <a href="dashboard.html" class="sidebar-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="3" width="7" height="9" rx="1"></rect>
                 <rect x="14" y="3" width="7" height="5" rx="1"></rect>
                 <rect x="14" y="12" width="7" height="9" rx="1"></rect>
@@ -93,7 +95,8 @@
           </li>
           <li>
             <a href="event.html" class="sidebar-link is-active" aria-current="page">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="18" rx="2"></rect>
                 <line x1="16" y1="2" x2="16" y2="6"></line>
                 <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -104,7 +107,8 @@
           </li>
           <li>
             <a href="#create-event-section" class="sidebar-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9"></circle>
                 <line x1="12" y1="8" x2="12" y2="16"></line>
                 <line x1="8" y1="12" x2="16" y2="12"></line>
@@ -114,15 +118,19 @@
           </li>
           <li>
             <a href="wishlist.html" class="sidebar-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <path
+                  d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z">
+                </path>
               </svg>
               <span>My Wishlist</span>
             </a>
           </li>
           <li>
             <a href="result.html" class="sidebar-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="8" width="18" height="4" rx="1"></rect>
                 <path d="M12 8v13"></path>
                 <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
@@ -133,7 +141,8 @@
           </li>
           <li>
             <a href="profile.html" class="sidebar-link">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
@@ -144,7 +153,8 @@
 
         <div class="sidebar-footer">
           <button type="button" class="sidebar-link sidebar-logout" data-sidebar-action="logout">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
               <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -161,7 +171,7 @@
       <section class="welcome-card" aria-labelledby="event-page-title">
         <div class="welcome-glow" aria-hidden="true"></div>
         <div class="welcome-content">
-          <span class="badge badge-gold">Event Management &bull; Sample Data</span>
+          <span class="badge badge-gold">Event Management</span>
           <h1 id="event-page-title" class="welcome-title">Plan &amp; Manage Secret Santa Events</h1>
           <p class="welcome-subtitle">
             Set event dates, gift budgets, participant caps, and locations—or inspect active exchange details below.
@@ -189,56 +199,31 @@
           <form id="event-management-form" class="event-form" novalidate>
             <div class="form-group">
               <label for="mgmt-event-name" class="form-label">Event Name</label>
-              <input
-                type="text"
-                id="mgmt-event-name"
-                name="eventName"
-                class="form-input"
-                placeholder="e.g., North Pole Winter Party"
-                aria-describedby="mgmt-event-name-error"
-                required
-              >
+              <input type="text" id="mgmt-event-name" name="eventName" class="form-input"
+                placeholder="e.g., North Pole Winter Party" aria-describedby="mgmt-event-name-error" required>
               <p id="mgmt-event-name-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-group">
               <label for="mgmt-event-description" class="form-label">Event Description</label>
-              <textarea
-                id="mgmt-event-description"
-                name="eventDescription"
-                class="form-input"
-                rows="3"
+              <textarea id="mgmt-event-description" name="eventDescription" class="form-input" rows="3"
                 placeholder="Share dress code, gift themes, or special holiday instructions..."
-                aria-describedby="mgmt-event-description-error"
-                required
-              ></textarea>
+                aria-describedby="mgmt-event-description-error" required></textarea>
               <p id="mgmt-event-description-error" class="field-error" hidden></p>
             </div>
 
             <div class="form-grid-2">
               <div class="form-group">
                 <label for="mgmt-event-date" class="form-label">Event Date</label>
-                <input
-                  type="date"
-                  id="mgmt-event-date"
-                  name="eventDate"
-                  class="form-input"
-                  aria-describedby="mgmt-event-date-error"
-                  required
-                >
+                <input type="date" id="mgmt-event-date" name="eventDate" class="form-input"
+                  aria-describedby="mgmt-event-date-error" required>
                 <p id="mgmt-event-date-error" class="field-error" hidden></p>
               </div>
 
               <div class="form-group">
                 <label for="mgmt-exchange-date" class="form-label">Gift Exchange Date</label>
-                <input
-                  type="date"
-                  id="mgmt-exchange-date"
-                  name="exchangeDate"
-                  class="form-input"
-                  aria-describedby="mgmt-exchange-date-error"
-                  required
-                >
+                <input type="date" id="mgmt-exchange-date" name="exchangeDate" class="form-input"
+                  aria-describedby="mgmt-exchange-date-error" required>
                 <p id="mgmt-exchange-date-error" class="field-error" hidden></p>
               </div>
             </div>
@@ -246,33 +231,15 @@
             <div class="form-grid-2">
               <div class="form-group">
                 <label for="mgmt-min-budget" class="form-label">Minimum Gift Budget ($)</label>
-                <input
-                  type="number"
-                  id="mgmt-min-budget"
-                  name="minBudget"
-                  class="form-input"
-                  min="1"
-                  step="1"
-                  placeholder="15"
-                  aria-describedby="mgmt-min-budget-error"
-                  required
-                >
+                <input type="number" id="mgmt-min-budget" name="minBudget" class="form-input" min="1" step="1"
+                  placeholder="15" aria-describedby="mgmt-min-budget-error" required>
                 <p id="mgmt-min-budget-error" class="field-error" hidden></p>
               </div>
 
               <div class="form-group">
                 <label for="mgmt-max-budget" class="form-label">Maximum Gift Budget ($)</label>
-                <input
-                  type="number"
-                  id="mgmt-max-budget"
-                  name="maxBudget"
-                  class="form-input"
-                  min="1"
-                  step="1"
-                  placeholder="35"
-                  aria-describedby="mgmt-max-budget-error"
-                  required
-                >
+                <input type="number" id="mgmt-max-budget" name="maxBudget" class="form-input" min="1" step="1"
+                  placeholder="35" aria-describedby="mgmt-max-budget-error" required>
                 <p id="mgmt-max-budget-error" class="field-error" hidden></p>
               </div>
             </div>
@@ -280,32 +247,15 @@
             <div class="form-grid-2">
               <div class="form-group">
                 <label for="mgmt-max-participants" class="form-label">Maximum Participants</label>
-                <input
-                  type="number"
-                  id="mgmt-max-participants"
-                  name="maxParticipants"
-                  class="form-input"
-                  min="3"
-                  max="500"
-                  step="1"
-                  placeholder="15"
-                  aria-describedby="mgmt-max-participants-error"
-                  required
-                >
+                <input type="number" id="mgmt-max-participants" name="maxParticipants" class="form-input" min="3"
+                  max="500" step="1" placeholder="15" aria-describedby="mgmt-max-participants-error" required>
                 <p id="mgmt-max-participants-error" class="field-error" hidden></p>
               </div>
 
               <div class="form-group">
                 <label for="mgmt-event-location" class="form-label">Event Location</label>
-                <input
-                  type="text"
-                  id="mgmt-event-location"
-                  name="eventLocation"
-                  class="form-input"
-                  placeholder="e.g., Main Office Lounge / Zoom"
-                  aria-describedby="mgmt-event-location-error"
-                  required
-                >
+                <input type="text" id="mgmt-event-location" name="eventLocation" class="form-input"
+                  placeholder="e.g., Main Office Lounge / Zoom" aria-describedby="mgmt-event-location-error" required>
                 <p id="mgmt-event-location-error" class="field-error" hidden></p>
               </div>
             </div>
@@ -322,7 +272,8 @@
         </section>
 
         <!-- Event Details Section -->
-        <section class="panel-section event-details-panel" id="event-details-section" aria-labelledby="event-details-heading">
+        <section class="panel-section event-details-panel" id="event-details-section"
+          aria-labelledby="event-details-heading">
           <div class="panel-header">
             <div>
               <h2 id="event-details-heading" class="panel-title">Event Details</h2>
@@ -330,8 +281,8 @@
             </div>
           </div>
 
-          <!-- Sample Event Switcher -->
-          <div class="event-selector-pills" id="sample-event-tabs" role="tablist" aria-label="Sample Events">
+          <!-- Event Switcher -->
+          <div class="event-selector-pills" id="sample-event-tabs" role="tablist" aria-label="Your Events">
             <!-- Populated dynamically by js/dashboard.js -->
           </div>
 
@@ -342,6 +293,187 @@
         </section>
       </div>
     </main>
+  </div>
+
+  <!-- Edit Event Modal -->
+  <div class="modal" id="edit-event-modal" role="dialog" aria-modal="true" aria-labelledby="edit-event-modal-title"
+    hidden>
+    <div class="modal-backdrop" data-close-modal="edit-event-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Organizer Controls</p>
+          <h2 id="edit-event-modal-title" class="modal-title">Edit Event</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="edit-event-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <div id="edit-draw-lock-notice" class="form-alert is-info" hidden>
+        The Secret Santa draw is completed. Only description and location can be updated to protect existing matches.
+      </div>
+      <div id="edit-event-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+      <form id="edit-event-form" class="modal-form" novalidate>
+        <div class="form-group">
+          <label for="edit-event-name" class="form-label">Event Name</label>
+          <input type="text" id="edit-event-name" name="name" class="form-input" maxlength="120"
+            aria-describedby="edit-event-name-error" required>
+          <p id="edit-event-name-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-event-description" class="form-label">Event Description</label>
+          <textarea id="edit-event-description" name="description" class="form-input" rows="3" maxlength="1000"
+            aria-describedby="edit-event-description-error" required></textarea>
+          <p id="edit-event-description-error" class="field-error" hidden></p>
+        </div>
+
+        <div class="modal-row">
+          <div class="form-group">
+            <label for="edit-event-date" class="form-label">Event Date</label>
+            <input type="date" id="edit-event-date" name="eventDate" class="form-input"
+              aria-describedby="edit-event-date-error" required>
+            <p id="edit-event-date-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-exchange-date" class="form-label">Gift Exchange Date</label>
+            <input type="date" id="edit-exchange-date" name="exchangeDate" class="form-input"
+              aria-describedby="edit-exchange-date-error" required>
+            <p id="edit-exchange-date-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="modal-row">
+          <div class="form-group">
+            <label for="edit-min-budget" class="form-label">Minimum Gift Budget ($)</label>
+            <input type="number" id="edit-min-budget" name="minBudget" class="form-input" min="1" max="10000" step="1"
+              aria-describedby="edit-min-budget-error" required>
+            <p id="edit-min-budget-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-max-budget" class="form-label">Maximum Gift Budget ($)</label>
+            <input type="number" id="edit-max-budget" name="maxBudget" class="form-input" min="1" max="10000" step="1"
+              aria-describedby="edit-max-budget-error" required>
+            <p id="edit-max-budget-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="modal-row">
+          <div class="form-group">
+            <label for="edit-max-participants" class="form-label">Maximum Participants</label>
+            <input type="number" id="edit-max-participants" name="maxParticipants" class="form-input" min="3" max="500"
+              step="1" aria-describedby="edit-max-participants-error" required>
+            <p id="edit-max-participants-error" class="field-error" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="edit-event-location" class="form-label">Event Location</label>
+            <input type="text" id="edit-event-location" name="location" class="form-input" maxlength="200"
+              aria-describedby="edit-event-location-error" required>
+            <p id="edit-event-location-error" class="field-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-edit-event-btn" class="btn btn-outline-dark"
+            data-close-modal="edit-event-modal">
+            Cancel
+          </button>
+          <button type="submit" id="save-edit-event-btn" class="btn btn-primary">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Secret Santa Draw Modal -->
+  <div class="modal" id="draw-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="draw-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal="draw-confirm-modal"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Secret Santa Draw</p>
+          <h2 id="draw-modal-title" class="modal-title">Start Draw?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="draw-confirm-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p class="logout-copy" id="draw-confirm-message">
+        Are you sure you want to start the Secret Santa draw? All eligible participants will receive their assignments.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" id="cancel-draw-confirm-btn"
+          data-close-modal="draw-confirm-modal">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" id="confirm-start-draw-btn">
+          Confirm Draw
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remove Participant Confirmation Modal -->
+  <div class="modal" id="dropout-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="dropout-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal="dropout-confirm-modal"></div>
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-ribbon" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Organizer Controls</p>
+          <h2 id="dropout-modal-title" class="modal-title">Remove Participant?</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="dropout-confirm-modal" aria-label="Close modal">
+          &times;
+        </button>
+      </div>
+
+      <p class="logout-copy" id="dropout-confirm-message">
+        Are you sure you want to remove this participant from the event?
+      </p>
+
+      <div id="dropout-postdraw-warning" class="form-alert is-info" hidden>
+        The Secret Santa draw has already been completed. Removing this participant may invalidate existing assignments.
+      </div>
+
+      <div id="dropout-regenerate-group" class="dropout-option-row" hidden>
+        <label for="dropout-regenerate-checkbox" class="dropout-checkbox-label">
+          <input type="checkbox" id="dropout-regenerate-checkbox" checked>
+          <span>Automatically regenerate Secret Santa assignments for remaining participants</span>
+        </label>
+        <p class="dropout-option-help">Uncheck to clear assignments and reopen the event for manual draw instead.</p>
+      </div>
+
+      <div class="form-group">
+        <label for="dropout-reason-input" class="form-label">Reason (Optional)</label>
+        <input
+          type="text"
+          id="dropout-reason-input"
+          class="form-input"
+          maxlength="300"
+          placeholder="e.g., Unable to attend this year"
+        >
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" id="cancel-dropout-confirm-btn" data-close-modal="dropout-confirm-modal">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-primary" id="confirm-dropout-btn">
+          Remove Participant
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Logout Confirmation Modal -->
@@ -378,4 +510,5 @@
   <script src="js/api.js" defer></script>
   <script src="js/dashboard.js" defer></script>
 </body>
+
 </html>

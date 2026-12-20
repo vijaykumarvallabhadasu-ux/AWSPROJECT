@@ -84,6 +84,12 @@ function buildTableDefinitions(customConfig = null) {
         { AttributeName: keys.assignmentsPk, KeyType: 'HASH' },
         { AttributeName: keys.assignmentsSk, KeyType: 'RANGE' }
       ]
+    },
+    {
+      TableName: tables.profiles,
+      BillingMode: 'PAY_PER_REQUEST',
+      AttributeDefinitions: [{ AttributeName: keys.profilesPk, AttributeType: 'S' }],
+      KeySchema: [{ AttributeName: keys.profilesPk, KeyType: 'HASH' }]
     }
   ];
 }

@@ -287,6 +287,11 @@ function createMockDynamoClient(customConfig = null) {
       pk: keys.assignmentsPk,
       sk: keys.assignmentsSk,
       gsis: {}
+    },
+    [tables.profiles]: {
+      pk: keys.profilesPk,
+      sk: null,
+      gsis: {}
     }
   };
 
@@ -296,6 +301,7 @@ function createMockDynamoClient(customConfig = null) {
   }
 
   const commandLog = [];
+  const batchUnprocessedQueue = [];
 
   function getTableMap(tableName, targetStore = store) {
     if (!targetStore.has(tableName)) {
@@ -417,6 +423,21 @@ function createMockDynamoClient(customConfig = null) {
       return [...getTableMap(tableName).values()].map(clone);
     },
 
+    /**
+     * Queues simulated BatchWrite UnprocessedItems behavior for upcoming BatchWrite calls.
+     * Each entry may be a number (trailing request count per table), 'all', or a function
+     * `(tableName, requests) => number|'all'|0` without altering default test behavior.
+     * @param {Array<number|'all'|Function>|number|'all'|Function} behaviors
+     */
+    queueBatchUnprocessedBehavior(behaviors) {
+      const list = Array.isArray(behaviors) ? behaviors : [behaviors];
+      batchUnprocessedQueue.push(...list);
+    },
+
+    clearBatchUnprocessedBehavior() {
+      batchUnprocessedQueue.length = 0;
+    },
+
     async send(command) {
       const type = command.type || command.constructor?.name?.replace(/Command$/, '');
       const input = command.input || {};
@@ -500,16 +521,42 @@ function createMockDynamoClient(customConfig = null) {
             seenKeys.add(cKey);
           }
         }
+
+        const rule = batchUnprocessedQueue.length > 0 ? batchUnprocessedQueue.shift() : null;
+        const unprocessedItems = {};
+
         for (const [tableName, requests] of Object.entries(requestItems)) {
-          for (const req of requests) {
+          let splitIdx = requests.length;
+          if (rule === 'all') {
+            splitIdx = 0;
+          } else if (typeof rule === 'number' && rule > 0) {
+            splitIdx = Math.max(0, requests.length - Math.floor(rule));
+          } else if (typeof rule === 'function') {
+            const res = rule(tableName, requests);
+            if (res === 'all') {
+              splitIdx = 0;
+            } else if (typeof res === 'number' && res > 0) {
+              splitIdx = Math.max(0, requests.length - Math.floor(res));
+            }
+          }
+
+          const toProcess = requests.slice(0, splitIdx);
+          const remaining = requests.slice(splitIdx);
+
+          for (const req of toProcess) {
             if (req.PutRequest) {
               executeSingleWrite('Put', { TableName: tableName, Item: req.PutRequest.Item }, store);
             } else if (req.DeleteRequest) {
               executeSingleWrite('Delete', { TableName: tableName, Key: req.DeleteRequest.Key }, store);
             }
           }
+
+          if (remaining.length > 0) {
+            unprocessedItems[tableName] = clone(remaining);
+          }
         }
-        return { UnprocessedItems: {} };
+
+        return { UnprocessedItems: unprocessedItems };
       }
 
       if (type === 'TransactWrite') {

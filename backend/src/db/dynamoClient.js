@@ -40,7 +40,8 @@ function getTableName(tableKey) {
     participants: 'PARTICIPANTS_TABLE_NAME',
     wishlists: 'WISHLISTS_TABLE_NAME',
     restrictions: 'RESTRICTIONS_TABLE_NAME',
-    assignments: 'ASSIGNMENTS_TABLE_NAME'
+    assignments: 'ASSIGNMENTS_TABLE_NAME',
+    profiles: 'PROFILES_TABLE_NAME'
   };
   return requireConfiguredEnv(envMap[tableKey]);
 }

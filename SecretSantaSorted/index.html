@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Secret Santa, Sorted — Make Christmas more magical. Organize your Secret Santa gift exchange effortlessly.">
-  <title>Secret Santa, Sorted | Make Christmas More Magical</title>
+  <meta name="description" content="Secret Santa, Sorted — Organize your Secret Santa exchange effortlessly. Invite friends, draw names fairly, and manage wishlists privately.">
+  <title>Secret Santa, Sorted | Holiday Gift Exchange Platform</title>
 
   <!-- Google Fonts with graceful system fallbacks -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +17,7 @@
 <body>
   <a class="skip-link" href="#home">Skip to main content</a>
 
-  <!-- Site Header & Responsive Navigation -->
+  <!-- Section 1: Navigation Bar -->
   <header class="site-header" id="site-header">
     <div class="container nav-container">
       <a href="#home" class="brand" aria-label="Secret Santa, Sorted Home">
@@ -48,29 +48,20 @@
       <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
         <ul class="nav-list">
           <li><a href="#home" class="nav-link is-active" data-nav-section="home">Home</a></li>
-          <li><a href="#about" class="nav-link" data-nav-section="about">About</a></li>
           <li><a href="#features" class="nav-link" data-nav-section="features">Features</a></li>
+          <li><a href="#how-it-works" class="nav-link" data-nav-section="how-it-works">How It Works</a></li>
+          <li><a href="#about" class="nav-link" data-nav-section="about">About</a></li>
           <li><a href="login.html" class="nav-link nav-link-auth">Login</a></li>
-          <li><a href="register.html" class="btn btn-primary btn-sm">Register</a></li>
+          <li><a href="register.html" class="btn btn-primary btn-sm">Get Started</a></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- Hero Section -->
+    <!-- Section 2: Hero Section -->
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="hero-glow" aria-hidden="true"></div>
-      <div class="snowfall" aria-hidden="true">
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-        <span class="snowflake"></span>
-      </div>
 
       <div class="container hero-grid">
         <div class="hero-content">
@@ -79,80 +70,139 @@
             Christmas Gift Exchange Platform
           </span>
           <h1 id="hero-title" class="hero-title">
-            Make Christmas More <span class="text-gold">Magical!</span>
+            Make Every Christmas Gift a Little More <span class="text-gold">Magical.</span>
           </h1>
-          <p class="hero-subtitle">
-            Organize your Secret Santa gift exchange effortlessly.
-          </p>
           <p class="hero-description">
-            Create festive groups, share thoughtful wishlists, and match participants fairly without spoilers&mdash;all wrapped in one cheerful holiday hub.
+            Organize your Secret Santa exchange effortlessly. Invite friends, draw names fairly, and make holiday gifting simple, fun, and memorable.
           </p>
 
           <div class="hero-actions">
             <a href="register.html" class="btn btn-primary btn-lg">
               Get Started
             </a>
-            <a href="#about" class="btn btn-outline-light btn-lg">
-              Learn More
+            <a href="#features" class="btn btn-outline-light btn-lg">
+              Explore Features
             </a>
           </div>
 
           <ul class="hero-trust-list">
             <li>
               <span class="trust-dot" aria-hidden="true"></span>
-              100% Spoiler-Free Matching
+              Fair &amp; Random Assignments
             </li>
             <li>
               <span class="trust-dot" aria-hidden="true"></span>
-              Built for Friends, Family &amp; Teams
+              Private Wishlists &amp; Matches
             </li>
           </ul>
         </div>
 
-        <!-- Animated Christmas Showcase Card -->
+        <!-- Custom Christmas Illustration Showcase (no sample events or mock participants) -->
         <div class="hero-visual">
           <div class="ornament-badge ornament-top" aria-hidden="true">
             <span>&#10052;</span> Holiday Ready
           </div>
 
-          <article class="preview-card" aria-label="Secret Santa Exchange Preview">
-            <div class="preview-ribbon" aria-hidden="true"></div>
-            <div class="preview-card-header">
-              <div>
-                <p class="preview-eyebrow">North Pole Circle</p>
-                <h2 class="preview-title">Winter Wonderland Swap</h2>
-              </div>
-              <span class="status-pill">Sorted</span>
-            </div>
+          <div class="hero-illustration-card">
+            <svg class="hero-illustration-svg" viewBox="0 0 460 350" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Christmas gift exchange illustration with decorated tree, wrapped gift boxes, stars, and snowflakes">
+              <defs>
+                <radialGradient id="heroFestiveHalo" cx="50%" cy="44%" r="52%">
+                  <stop offset="0%" stop-color="#D6B56D" stop-opacity="0.34"/>
+                  <stop offset="58%" stop-color="#123B2A" stop-opacity="0.1"/>
+                  <stop offset="100%" stop-color="#0B241B" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="heroTree" x1="230" y1="68" x2="230" y2="270" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#226B4D"/>
+                  <stop offset="100%" stop-color="#0F3526"/>
+                </linearGradient>
+                <linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#F2DDA5"/>
+                  <stop offset="100%" stop-color="#D6B56D"/>
+                </linearGradient>
+                <linearGradient id="heroRed" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#CF5656"/>
+                  <stop offset="100%" stop-color="#942E2E"/>
+                </linearGradient>
+              </defs>
 
-            <div class="preview-meta">
-              <div class="meta-box">
-                <span class="meta-label">Budget</span>
-                <strong class="meta-value">$25</strong>
-              </div>
-              <div class="meta-box">
-                <span class="meta-label">Elves</span>
-                <strong class="meta-value">16 Joined</strong>
-              </div>
-              <div class="meta-box">
-                <span class="meta-label">Reveal</span>
-                <strong class="meta-value">Dec 24</strong>
-              </div>
-            </div>
+              <circle cx="230" cy="172" r="154" fill="url(#heroFestiveHalo)"/>
 
-            <div class="preview-divider"></div>
+              <!-- Stars & Snowflakes -->
+              <path d="M96 66L100 76L110 80L100 84L96 94L92 84L82 80L92 76Z" fill="#D6B56D"/>
+              <path d="M364 62L367.5 70.5L376 74L367.5 77.5L364 86L360.5 77.5L352 74L360.5 70.5Z" fill="#FFF9EF" opacity="0.9"/>
+              <path d="M396 148L398.5 154.5L405 157L398.5 159.5L396 166L393.5 159.5L387 157L393.5 154.5Z" fill="#D6B56D" opacity="0.85"/>
+              <circle cx="152" cy="58" r="2.5" fill="#D6B56D" opacity="0.8"/>
+              <circle cx="314" cy="84" r="2.5" fill="#FFF9EF" opacity="0.75"/>
+              <circle cx="68" cy="158" r="3" fill="#FFF9EF" opacity="0.65"/>
 
-            <div class="preview-match">
-              <p class="preview-match-label">Your Secret Match</p>
-              <div class="match-box">
-                <div class="match-avatar" aria-hidden="true">NH</div>
-                <div>
-                  <p class="match-name">Noah Holly</p>
-                  <p class="match-note">Wishlist: Ceramic mug, spiced tea tin, cozy knit scarf</p>
-                </div>
-              </div>
+              <g stroke="#FFF9EF" stroke-width="1.6" stroke-linecap="round" opacity="0.75">
+                <path d="M108 144V158M101 151H115M103 146L113 156M113 146L103 156"/>
+                <path d="M354 128V142M347 135H361M349 130L359 140M359 130L349 140"/>
+              </g>
+
+              <!-- Side Pine Silhouettes -->
+              <polygon points="118,144 70,256 166,256" fill="#0F3526" opacity="0.9"/>
+              <polygon points="118,118 82,204 154,204" fill="#174D37" opacity="0.92"/>
+              <polygon points="342,140 294,256 390,256" fill="#0F3526" opacity="0.9"/>
+              <polygon points="342,116 306,204 378,204" fill="#174D37" opacity="0.92"/>
+
+              <!-- Snow Base -->
+              <ellipse cx="230" cy="292" rx="194" ry="30" fill="#FFF9EF" opacity="0.16"/>
+              <path d="M48 294C112 274 348 274 412 294C368 314 92 314 48 294Z" fill="#FFF9EF" opacity="0.94"/>
+
+              <!-- Hero Christmas Tree -->
+              <rect x="216" y="246" width="28" height="36" rx="4" fill="#5A3921"/>
+              <polygon points="230,152 132,258 328,258" fill="url(#heroTree)"/>
+              <polygon points="230,108 150,208 310,208" fill="#18523A"/>
+              <polygon points="230,66 170,154 290,154" fill="#226B4D"/>
+
+              <!-- Gold Garland & Ornaments -->
+              <path d="M188 138C212 152 248 152 272 138" stroke="#D6B56D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 5"/>
+              <path d="M162 192C202 212 258 212 298 192" stroke="#D6B56D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 5"/>
+              <path d="M148 240C198 262 262 262 312 240" stroke="#D6B56D" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 5"/>
+
+              <path d="M230 36L236.5 50.5L252 52.5L240.5 63L243.5 78.5L230 71L216.5 78.5L219.5 63L208 52.5L223.5 50.5Z" fill="url(#heroGold)"/>
+
+              <circle cx="212" cy="120" r="6" fill="#B84040"/>
+              <circle cx="248" cy="128" r="5.5" fill="#D6B56D"/>
+              <circle cx="192" cy="176" r="6.5" fill="#D6B56D"/>
+              <circle cx="234" cy="172" r="6" fill="#FFF9EF"/>
+              <circle cx="268" cy="184" r="6.5" fill="#B84040"/>
+              <circle cx="176" cy="232" r="6.5" fill="#B84040"/>
+              <circle cx="218" cy="222" r="6" fill="#D6B56D"/>
+              <circle cx="256" cy="232" r="6.5" fill="#FFF9EF"/>
+
+              <!-- Gift Boxes & Exchange Arrows Concept -->
+              <g>
+                <rect x="86" y="242" width="68" height="50" rx="6" fill="url(#heroRed)"/>
+                <rect x="82" y="234" width="76" height="14" rx="4" fill="#CF5656"/>
+                <rect x="114" y="234" width="12" height="58" fill="#D6B56D"/>
+                <path d="M120 234C109 220 97 225 104 234H120Z" fill="#F2DDA5"/>
+                <path d="M120 234C131 220 143 225 136 234H120Z" fill="#D6B56D"/>
+              </g>
+
+              <g>
+                <rect x="302" y="242" width="72" height="50" rx="6" fill="#FFF9EF" stroke="#D6B56D" stroke-width="1.5"/>
+                <rect x="298" y="234" width="80" height="13" rx="4" fill="#FFFFFF" stroke="#D6B56D" stroke-width="1.5"/>
+                <rect x="332" y="234" width="12" height="58" fill="#B84040"/>
+                <path d="M338 234C326 220 314 224 321 234H338Z" fill="#CF5656"/>
+                <path d="M338 234C350 220 362 224 355 234H338Z" fill="#B84040"/>
+              </g>
+
+              <g>
+                <rect x="196" y="256" width="68" height="42" rx="6" fill="url(#heroGold)"/>
+                <rect x="192" y="248" width="76" height="12" rx="4" fill="#F2DDA5"/>
+                <rect x="224" y="248" width="12" height="50" fill="#B84040"/>
+                <path d="M230 248C220 235 209 239 215 248H230Z" fill="#CF5656"/>
+                <path d="M230 248C240 235 251 239 245 248H230Z" fill="#B84040"/>
+              </g>
+            </svg>
+
+            <div class="hero-illustration-caption">
+              <span class="hero-caption-title">Seamless Holiday Gifting</span>
+              <span class="hero-caption-pill">Spoiler-Free</span>
             </div>
-          </article>
+          </div>
 
           <div class="ornament-badge ornament-bottom" aria-hidden="true">
             <span>&#9733;</span> Fair Draw Guaranteed
@@ -161,59 +211,14 @@
       </div>
     </section>
 
-    <!-- About Section -->
-    <section class="section section-about" id="about" aria-labelledby="about-title">
-      <div class="container about-grid">
-        <div class="about-copy reveal-on-scroll">
-          <span class="badge badge-green">About Secret Santa, Sorted</span>
-          <h2 id="about-title" class="section-title">
-            Tradition Meets Effortless Holiday Planning
-          </h2>
-          <p class="about-text">
-            Every December, organizing a gift exchange can quickly turn into scattered group texts, lost paper slips, and accidental spoilers. <strong>Secret Santa, Sorted</strong> brings the warmth of classic holiday gifting into a clean, modern experience.
-          </p>
-          <p class="about-text">
-            Whether you are hosting an intimate family Christmas, a campus club celebration, or a remote office winter party, every host and participant stays coordinated from invite to unwrapping.
-          </p>
-          <div class="about-actions">
-            <a href="#how-it-works" class="btn btn-green">See the 4 Simple Steps</a>
-          </div>
-        </div>
-
-        <div class="about-cards reveal-on-scroll">
-          <article class="about-stat-card">
-            <span class="stat-accent stat-red" aria-hidden="true">01</span>
-            <div>
-              <h3>No More Paper Hats</h3>
-              <p>Keep every participant, budget cap, and exchange date neatly saved in one place.</p>
-            </div>
-          </article>
-          <article class="about-stat-card">
-            <span class="stat-accent stat-green" aria-hidden="true">02</span>
-            <div>
-              <h3>Thoughtful Gifting</h3>
-              <p>Private wishlists help every Santa pick a meaningful gift without awkward guesswork.</p>
-            </div>
-          </article>
-          <article class="about-stat-card">
-            <span class="stat-accent stat-gold" aria-hidden="true">03</span>
-            <div>
-              <h3>Strict Match Privacy</h3>
-              <p>Participants only see their own recipient, preserving the Christmas morning surprise.</p>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Features Section -->
+    <!-- Section 3: Features (6 Cards) -->
     <section class="section section-features" id="features" aria-labelledby="features-title">
       <div class="container">
         <div class="section-header reveal-on-scroll">
-          <span class="badge badge-red">Holiday Features</span>
-          <h2 id="features-title" class="section-title">Everything You Need for a Joyful Swap</h2>
+          <span class="badge badge-red">Platform Features</span>
+          <h2 id="features-title" class="section-title">Everything You Need for a Joyful Exchange</h2>
           <p class="section-subtitle">
-            Thoughtfully crafted tools to keep your Christmas exchange smooth, fair, and full of cheer.
+            Thoughtfully designed tools to organize groups, customize rules, and keep every gift match a delightful surprise.
           </p>
         </div>
 
@@ -231,7 +236,7 @@
             </div>
             <h3 class="card-title">Easy Event Creation</h3>
             <p class="card-text">
-              Launch a new Secret Santa event in moments with custom titles, exchange dates, and clear spending limits.
+              Create your Secret Santa exchange in moments with custom titles, dates, location notes, and budget ranges.
             </p>
           </article>
 
@@ -245,48 +250,78 @@
                 <line x1="4" y1="4" x2="9" y2="9"></line>
               </svg>
             </div>
-            <h3 class="card-title">Smart Gift Assignment</h3>
+            <h3 class="card-title">Random Secret Santa Matching</h3>
             <p class="card-text">
-              Automatically pair participants with fair randomization so nobody draws themselves or repeats awkwardly.
+              Generate fair, randomized pairings automatically while respecting organizer exclusion rules and group constraints.
             </p>
           </article>
 
           <article class="feature-card reveal-on-scroll">
             <div class="feature-icon icon-gold" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
               </svg>
             </div>
-            <h3 class="card-title">Private Wishlists</h3>
+            <h3 class="card-title">Private Gift Assignments</h3>
             <p class="card-text">
-              Add gift ideas, favorite colors, sizes, and notes that only your assigned Secret Santa can view.
+              Every participant views only their own assigned recipient privately, keeping the holiday surprise intact.
             </p>
           </article>
 
           <article class="feature-card reveal-on-scroll">
             <div class="feature-icon icon-green" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                <path d="m9 12 2 2 4-4"></path>
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
               </svg>
             </div>
-            <h3 class="card-title">Secure Gift Exchange</h3>
+            <h3 class="card-title">Participant Management</h3>
             <p class="card-text">
-              Keep pairings confidential and event access protected so the holiday surprise stays magical for everyone.
+              Invite friends with a unique join code, track active participants, and handle schedule changes smoothly.
+            </p>
+          </article>
+
+          <article class="feature-card reveal-on-scroll">
+            <div class="feature-icon icon-red" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Wishlist Support</h3>
+            <p class="card-text">
+              Let each guest curate gift ideas, estimated prices, and helpful notes so every Santa picks with confidence.
+            </p>
+          </article>
+
+          <article class="feature-card reveal-on-scroll">
+            <div class="feature-icon icon-gold" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="8" width="18" height="4" rx="1"></rect>
+                <path d="M12 8v13"></path>
+                <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"></path>
+                <path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"></path>
+              </svg>
+            </div>
+            <h3 class="card-title">Simple Event Organization</h3>
+            <p class="card-text">
+              Manage multiple family, friend, and team exchanges cleanly from one calm, spoiler-free holiday workspace.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- How It Works Section (Four Steps) -->
+    <!-- Section 4: How It Works (3 Steps) -->
     <section class="section section-steps" id="how-it-works" aria-labelledby="how-title">
       <div class="container">
         <div class="section-header reveal-on-scroll">
           <span class="badge badge-green">How It Works</span>
-          <h2 id="how-title" class="section-title">Four Steps to Festive Perfection</h2>
+          <h2 id="how-title" class="section-title">Three Simple Steps to Holiday Cheer</h2>
           <p class="section-subtitle">
-            Go from planning to holiday unwrapping in four simple, stress-free steps.
+            Go from setting up your exchange to unwrapping thoughtful gifts without paper slips or confusion.
           </p>
         </div>
 
@@ -294,65 +329,106 @@
           <article class="step-card reveal-on-scroll">
             <div class="step-top">
               <span class="step-number" aria-hidden="true">1</span>
-              <span class="step-tag">Setup</span>
+              <span class="step-tag">Plan</span>
             </div>
-            <h3 class="card-title">Create an Event</h3>
+            <h3 class="card-title">Create Your Event</h3>
             <p class="card-text">
-              Sign up and set your Secret Santa event name, exchange date, and recommended gift budget.
+              Sign up and configure your event title, exchange date, spending limit, and optional matching restrictions.
             </p>
           </article>
 
           <article class="step-card reveal-on-scroll">
             <div class="step-top">
               <span class="step-number" aria-hidden="true">2</span>
-              <span class="step-tag">Invite</span>
+              <span class="step-tag">Gather</span>
             </div>
-            <h3 class="card-title">Add Participants</h3>
+            <h3 class="card-title">Invite Your Friends</h3>
             <p class="card-text">
-              Invite friends, family members, or colleagues to join your holiday circle in just a few clicks.
+              Share your unique invite code so family, friends, or teammates can join and add their personal wishlists.
             </p>
           </article>
 
           <article class="step-card reveal-on-scroll">
             <div class="step-top">
               <span class="step-number" aria-hidden="true">3</span>
-              <span class="step-tag">Wishlists</span>
-            </div>
-            <h3 class="card-title">Share Gift Ideas</h3>
-            <p class="card-text">
-              Each person creates a private wishlist with gift hints and preferences to inspire their Santa.
-            </p>
-          </article>
-
-          <article class="step-card reveal-on-scroll">
-            <div class="step-top">
-              <span class="step-number" aria-hidden="true">4</span>
               <span class="step-tag">Celebrate</span>
             </div>
-            <h3 class="card-title">Reveal &amp; Exchange</h3>
+            <h3 class="card-title">Draw Names and Exchange Gifts</h3>
             <p class="card-text">
-              Run the smart draw, check your secret match privately, and celebrate with unforgettable gifts.
+              Run the randomized draw, check your private gift recipient, and enjoy a memorable Christmas exchange.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- Call to Action Banner -->
+    <!-- Section 5: Why Choose Secret Santa, Sorted? -->
+    <section class="section section-about" id="about" aria-labelledby="about-title">
+      <div class="container about-grid">
+        <div class="about-copy reveal-on-scroll">
+          <span class="badge badge-green">Why Choose Us</span>
+          <h2 id="about-title" class="section-title">
+            Why Choose Secret Santa, Sorted?
+          </h2>
+          <p class="about-text">
+            Traditional name draws rely on folded paper scraps, scattered group messages, and hosts who accidentally see who drew whom. <strong>Secret Santa, Sorted</strong> keeps the festive magic effortless from start to finish.
+          </p>
+          <p class="about-text">
+            Built with clean security, isolated participant access, and thoughtful wishlist sharing, every organizer and participant gets a calm, dependable holiday experience.
+          </p>
+          <div class="about-actions">
+            <a href="register.html" class="btn btn-green">Start Your Event Today</a>
+          </div>
+        </div>
+
+        <div class="about-cards reveal-on-scroll">
+          <article class="about-stat-card">
+            <span class="stat-accent stat-green" aria-hidden="true">01</span>
+            <div>
+              <h3>Simple Event Organization</h3>
+              <p>Keep dates, spending budgets, invite codes, and group preferences neatly organized in one place.</p>
+            </div>
+          </article>
+          <article class="about-stat-card">
+            <span class="stat-accent stat-red" aria-hidden="true">02</span>
+            <div>
+              <h3>Fair Random Assignments</h3>
+              <p>Prevent self-draws and configure exclusions so every participant receives a balanced, valid pairing.</p>
+            </div>
+          </article>
+          <article class="about-stat-card">
+            <span class="stat-accent stat-gold" aria-hidden="true">03</span>
+            <div>
+              <h3>Private Participant Information</h3>
+              <p>Each member sees only their own match and recipient wishlist—no spoilers for hosts or guests.</p>
+            </div>
+          </article>
+          <article class="about-stat-card">
+            <span class="stat-accent stat-green" aria-hidden="true">04</span>
+            <div>
+              <h3>Easy, Stress-Free Gift Exchanges</h3>
+              <p>An intuitive interface for every age, turning coordination headaches into stress-free holiday joy.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Call to Action -->
     <section class="cta-banner" aria-labelledby="cta-title">
       <div class="container cta-content reveal-on-scroll">
         <div>
-          <h2 id="cta-title" class="cta-title">Ready to Start Your Christmas Tradition?</h2>
-          <p class="cta-text">Gather your group, set your wishlist, and let Secret Santa, Sorted handle the rest.</p>
+          <h2 id="cta-title" class="cta-title">Ready to Make Your Gift Exchange Special?</h2>
+          <p class="cta-text">Create your free account, invite your group, and organize a joyful exchange in minutes.</p>
         </div>
         <div class="cta-actions">
-          <a href="register.html" class="btn btn-gold btn-lg">Get Started Free</a>
+          <a href="register.html" class="btn btn-gold btn-lg">Create Your Secret Santa Event</a>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Site Footer -->
+  <!-- Section 7: Footer -->
   <footer class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand">
@@ -363,12 +439,12 @@
       </div>
 
       <div class="footer-column">
-        <h3 class="footer-heading">Explore</h3>
+        <h3 class="footer-heading">Navigation</h3>
         <ul class="footer-links">
           <li><a href="#home">Home</a></li>
-          <li><a href="#about">About</a></li>
           <li><a href="#features">Features</a></li>
           <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#about">About</a></li>
         </ul>
       </div>
 
@@ -377,21 +453,21 @@
         <ul class="footer-links">
           <li><a href="login.html">Login</a></li>
           <li><a href="register.html">Register</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
           <li><a href="#home">Back to Top</a></li>
         </ul>
       </div>
     </div>
 
     <div class="container footer-bottom">
-      <p>&copy; <span id="current-year">2026</span> Secret Santa, Sorted &mdash; AWS Winter Project.</p>
+      <p>&copy; <span id="current-year">2026</span> Secret Santa, Sorted. All rights reserved.</p>
     </div>
   </footer>
 
-  <!-- Toast Notification for Unbuilt Auth Pages -->
+  <!-- Toast Notification -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Main JavaScript -->
+  <!-- Shared & Auth Scripts -->
   <script src="js/main.js" defer></script>
+  <script src="js/api.js" defer></script>
 </body>
 </html>

@@ -10,24 +10,55 @@
  */
 
 const express = require('express');
+const { CognitoJwtVerifier } = require('aws-jwt-verify');
+const { extractUserFromClaims } = require('../src/auth/cognitoAuth');
 const { getConfig, isPlaceholder } = require('../src/config/env');
 const { createDynamoRepository } = require('../src/db/repositories');
 const { createHttpError, jsonResponse } = require('../src/utils/http');
-const { createLocalMockRepo, SAMPLE_USERS } = require('./mockRepo');
+const { createLocalMockRepo } = require('./mockRepo');
 
 const createEventMod = require('../src/handlers/createEvent');
+const updateEventMod = require('../src/handlers/updateEvent');
 const getEventsMod = require('../src/handlers/getEvents');
+const getEventDetailsMod = require('../src/handlers/getEventDetails');
 const joinEventMod = require('../src/handlers/joinEvent');
 const getParticipantsMod = require('../src/handlers/getParticipants');
 const saveWishlistMod = require('../src/handlers/saveWishlist');
 const getWishlistMod = require('../src/handlers/getWishlist');
+const updateWishlistItemMod = require('../src/handlers/updateWishlistItem');
+const deleteWishlistItemMod = require('../src/handlers/deleteWishlistItem');
 const saveRestrictionsMod = require('../src/handlers/saveRestrictions');
+const getRestrictionsMod = require('../src/handlers/getRestrictions');
 const generateAssignmentsMod = require('../src/handlers/generateAssignments');
 const getMyAssignmentMod = require('../src/handlers/getMyAssignment');
 const handleDropoutMod = require('../src/handlers/handleParticipantDropout');
+const getProfileMod = require('../src/handlers/getProfile');
+const updateProfileMod = require('../src/handlers/updateProfile');
 
 const PORT = Number(process.env.PORT || 4500);
 const HOST = process.env.HOST || '127.0.0.1';
+const DEFAULT_LOCAL_COGNITO_USER_POOL_ID = 'eu-north-1_9uNLbPI4k';
+const DEFAULT_LOCAL_COGNITO_APP_CLIENT_ID = '5pv9vtlh34k8ikmu0a2ht9om5e';
+
+let cachedLocalJwtVerifier = null;
+
+function getLocalCognitoVerifier() {
+  if (cachedLocalJwtVerifier) return cachedLocalJwtVerifier;
+  const { cognito } = getConfig();
+  const userPoolId = isPlaceholder(cognito.userPoolId)
+    ? DEFAULT_LOCAL_COGNITO_USER_POOL_ID
+    : cognito.userPoolId;
+  const clientId = isPlaceholder(cognito.appClientId)
+    ? DEFAULT_LOCAL_COGNITO_APP_CLIENT_ID
+    : cognito.appClientId;
+
+  cachedLocalJwtVerifier = CognitoJwtVerifier.create({
+    userPoolId,
+    tokenUse: 'id',
+    clientId
+  });
+  return cachedLocalJwtVerifier;
+}
 
 /**
  * Chooses DynamoDB Local / AWS DynamoDB if configured, otherwise uses the seeded local mock DB.
@@ -42,41 +73,76 @@ function selectRepository() {
     return { mode: 'dynamodb-local', repo: createDynamoRepository() };
   }
 
-  console.log('[LocalAdapter] Using seeded in-memory mock database (local testing mode).');
+  console.log('[LocalAdapter] Using empty in-memory mock database (local testing mode).');
   return { mode: 'mock-db', repo: createLocalMockRepo() };
 }
 
 /**
- * Simulates API Gateway Cognito JWT Authorizer claims locally from:
- *   - Header `x-dev-user-sub` (plus optional `x-dev-user-name` / `x-dev-user-email`), OR
- *   - Header `Authorization: Bearer dev:<userSub>`
+ * Authenticates requests to the local Express testing adapter.
+ * 1. Verifies real Amazon Cognito ID tokens (`Authorization: Bearer <jwt>`) using aws-jwt-verify.
+ * 2. Allows local dev headers (`x-dev-user-sub` / `Bearer dev:<sub >`) ONLY when NODE_ENV !== 'production'
+ *    and never as a substitute in production.
  */
-async function localAuthenticate(event) {
-  const headers = (event && event.headers) || {};
-  const authHeader = headers.authorization || headers.Authorization || '';
-  let sub = headers['x-dev-user-sub'] ? String(headers['x-dev-user-sub']).trim() : '';
+function createLocalAuthenticator(options = {}) {
+  const verifyTokenFn =
+    typeof options.verifyTokenFn === 'function'
+      ? options.verifyTokenFn
+      : async (token) => getLocalCognitoVerifier().verify(token);
 
-  if (!sub && authHeader.startsWith('Bearer dev:')) {
-    sub = authHeader.slice('Bearer dev:'.length).trim();
-  }
+  return async function localAuthenticate(event) {
+    if (process.env.NODE_ENV === 'production') {
+      throw createHttpError(
+        500,
+        'Local development authentication adapter cannot be used in production.',
+        'INVALID_ENVIRONMENT'
+      );
+    }
 
-  if (!sub) {
-    throw createHttpError(
-      401,
-      'Unauthorized: Send header "x-dev-user-sub" (e.g. user-alex) or "Authorization: Bearer dev:user-alex".',
-      'UNAUTHORIZED'
-    );
-  }
+    const headers = (event && event.headers) || {};
+    const authHeader = headers.authorization || headers.Authorization || '';
 
-  const seeded = SAMPLE_USERS[sub];
-  return {
-    sub,
-    name: headers['x-dev-user-name']
-      ? String(headers['x-dev-user-name'])
-      : (seeded && seeded.name) || sub,
-    email: headers['x-dev-user-email']
-      ? String(headers['x-dev-user-email'])
-      : (seeded && seeded.email) || `${sub}@example.com`
+    if (authHeader.startsWith('Bearer ') && !authHeader.startsWith('Bearer dev:')) {
+      const token = authHeader.slice('Bearer '.length).trim();
+      if (!token) {
+        throw createHttpError(401, 'Unauthorized: Empty bearer token.', 'UNAUTHORIZED');
+      }
+
+      try {
+        const claims = await verifyTokenFn(token);
+        return extractUserFromClaims(claims);
+      } catch (err) {
+        if (err && err.statusCode) throw err;
+        throw createHttpError(
+          401,
+          'Unauthorized: Invalid or expired Cognito ID token.',
+          'UNAUTHORIZED'
+        );
+      }
+    }
+
+    const allowDevHeaders =
+      options.allowDevHeaders !== false && process.env.ALLOW_LOCAL_DEV_AUTH !== 'false';
+    let sub = headers['x-dev-user-sub'] ? String(headers['x-dev-user-sub']).trim() : '';
+
+    if (!sub && authHeader.startsWith('Bearer dev:')) {
+      sub = authHeader.slice('Bearer dev:'.length).trim();
+    }
+
+    if (!allowDevHeaders || !sub) {
+      throw createHttpError(
+        401,
+        'Unauthorized: Provide a valid Cognito ID token (or local x-dev-user-sub in dev mode).',
+        'UNAUTHORIZED'
+      );
+    }
+
+    return {
+      sub,
+      name: headers['x-dev-user-name'] ? String(headers['x-dev-user-name']) : sub,
+      email: headers['x-dev-user-email']
+        ? String(headers['x-dev-user-email'])
+        : `${sub}@example.com`
+    };
   };
 }
 
@@ -112,9 +178,16 @@ function adaptLambda(handlerFn) {
   };
 }
 
-function createLocalApp() {
-  const { mode, repo } = selectRepository();
-  const deps = { repo, authenticate: localAuthenticate };
+function createLocalApp(options = {}) {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('backend/local/server.js is a local development adapter and cannot run in production.');
+  }
+
+  const { mode, repo } = options.repo
+    ? { mode: options.mode || 'custom', repo: options.repo }
+    : selectRepository();
+  const authenticate = options.authenticate || createLocalAuthenticator(options);
+  const deps = { repo, authenticate };
 
   const app = express();
 
@@ -136,26 +209,28 @@ function createLocalApp() {
     res.json({
       status: 'ok',
       adapter: 'express-local-testing-adapter',
-      databaseMode: mode,
-      seededEvents: [
-        { eventId: 'evt-sample-office', name: 'Winter Office Exchange', inviteCode: 'OFFICE26', organizer: 'user-alex' },
-        { eventId: 'evt-sample-family', name: 'North Pole Family Swap', inviteCode: 'FAMILY26', organizer: 'user-elena' }
-      ],
-      sampleUsers: Object.values(SAMPLE_USERS)
+      databaseMode: mode
     });
   });
 
-  // Exact 10 API Gateway routes mapped directly to the real AWS Lambda handlers
+  // API Gateway routes mapped directly to the real AWS Lambda handlers
   app.post('/events', adaptLambda(createEventMod.createHandler(deps)));
   app.get('/events', adaptLambda(getEventsMod.createHandler(deps)));
+  app.get('/events/:eventId', adaptLambda(getEventDetailsMod.createHandler(deps)));
+  app.put('/events/:eventId', adaptLambda(updateEventMod.createHandler(deps)));
   app.post('/events/join', adaptLambda(joinEventMod.createHandler(deps)));
   app.get('/events/:eventId/participants', adaptLambda(getParticipantsMod.createHandler(deps)));
   app.post('/wishlist', adaptLambda(saveWishlistMod.createHandler(deps)));
   app.get('/wishlist/:eventId', adaptLambda(getWishlistMod.createHandler(deps)));
+  app.put('/wishlist/:eventId/:giftId', adaptLambda(updateWishlistItemMod.createHandler(deps)));
+  app.delete('/wishlist/:eventId/:giftId', adaptLambda(deleteWishlistItemMod.createHandler(deps)));
+  app.get('/restrictions', adaptLambda(getRestrictionsMod.createHandler(deps)));
   app.post('/restrictions', adaptLambda(saveRestrictionsMod.createHandler(deps)));
   app.post('/assignments/generate', adaptLambda(generateAssignmentsMod.createHandler(deps)));
   app.get('/assignments/me', adaptLambda(getMyAssignmentMod.createHandler(deps)));
   app.post('/participants/dropout', adaptLambda(handleDropoutMod.createHandler(deps)));
+  app.get('/profile', adaptLambda(getProfileMod.createHandler(deps)));
+  app.put('/profile', adaptLambda(updateProfileMod.createHandler(deps)));
 
   // 404 for unknown routes
   app.use((req, res) => {

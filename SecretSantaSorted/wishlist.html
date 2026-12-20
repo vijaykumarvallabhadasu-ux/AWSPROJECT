@@ -40,7 +40,7 @@
     </a>
 
     <div class="user-chip" aria-label="Signed in user">
-      <span class="user-avatar" aria-hidden="true">AW</span>
+      <span class="user-avatar" aria-hidden="true">--</span>
     </div>
   </header>
 
@@ -71,10 +71,10 @@
       </div>
 
       <div class="sidebar-profile">
-        <div class="user-avatar user-avatar-lg" aria-hidden="true">AW</div>
+        <div class="user-avatar user-avatar-lg" aria-hidden="true">--</div>
         <div>
-          <p class="sidebar-user-name">Alex Winter</p>
-          <p class="sidebar-user-role">Holiday Organizer</p>
+          <p class="sidebar-user-name">Loading...</p>
+          <p class="sidebar-user-role"></p>
         </div>
       </div>
 
@@ -151,13 +151,16 @@
       <section class="welcome-card" aria-labelledby="wishlist-page-title">
         <div class="welcome-glow" aria-hidden="true"></div>
         <div class="welcome-content">
-          <span class="badge badge-gold">Personal Gift Ideas &bull; Sample Data</span>
+          <span class="badge badge-gold">Event-Scoped Gift Ideas</span>
           <h1 id="wishlist-page-title" class="welcome-title">My Christmas Wishlist</h1>
           <p class="welcome-subtitle">
             Share thoughtful gift ideas, categories, and estimated prices so your Secret Santa picks something you will love.
           </p>
         </div>
         <div class="welcome-actions">
+          <a href="profile.html#gift-preferences-section" class="btn btn-outline-dark btn-lg">
+            Gift Preferences
+          </a>
           <button type="button" class="btn btn-primary btn-lg" id="focus-add-gift-btn">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -217,6 +220,20 @@
 
           <form id="wishlist-form" class="event-form" data-storage-target="dynamodb-api" novalidate>
             <input type="hidden" id="editing-gift-id" value="">
+
+            <div class="form-group">
+              <label for="wishlist-event-select" class="form-label">Select Event</label>
+              <select
+                id="wishlist-event-select"
+                name="eventId"
+                class="form-input"
+                aria-describedby="wishlist-event-help"
+                required
+              >
+                <option value="">Loading your events...</option>
+              </select>
+              <p id="wishlist-event-help" class="field-hint">Wishlists are saved per Secret Santa event.</p>
+            </div>
 
             <div class="form-group">
               <label for="gift-name" class="form-label">Gift Name</label>

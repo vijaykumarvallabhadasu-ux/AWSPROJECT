@@ -40,7 +40,7 @@
     </a>
 
     <div class="user-chip" aria-label="Signed in user">
-      <span class="user-avatar" id="topbar-user-avatar" aria-hidden="true">AW</span>
+      <span class="user-avatar" id="topbar-user-avatar" aria-hidden="true">--</span>
     </div>
   </header>
 
@@ -71,10 +71,10 @@
       </div>
 
       <div class="sidebar-profile">
-        <div class="user-avatar user-avatar-lg" id="sidebar-user-avatar" aria-hidden="true">AW</div>
+        <div class="user-avatar user-avatar-lg" id="sidebar-user-avatar" aria-hidden="true">--</div>
         <div>
-          <p class="sidebar-user-name" id="sidebar-user-name">Alex Winter</p>
-          <p class="sidebar-user-role">Holiday Organizer</p>
+          <p class="sidebar-user-name" id="sidebar-user-name">Loading...</p>
+          <p class="sidebar-user-role"></p>
         </div>
       </div>
 
@@ -152,8 +152,8 @@
         <div class="welcome-glow" aria-hidden="true"></div>
         <div class="profile-hero-left">
           <div class="profile-avatar-frame">
-            <div class="profile-avatar-placeholder" id="profile-avatar-preview" aria-label="Profile picture placeholder">
-              AW
+            <div class="profile-avatar-placeholder" id="profile-avatar-preview" aria-label="Profile avatar initials">
+              --
             </div>
             <button type="button" class="avatar-badge-btn" id="avatar-upload-btn" title="Profile photo upload coming soon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -165,9 +165,9 @@
           </div>
 
           <div class="profile-hero-meta">
-            <span class="badge badge-gold">AWS Cognito Ready Profile</span>
-            <h1 id="profile-page-title" class="welcome-title profile-display-name">Alex Winter</h1>
-            <p class="welcome-subtitle" id="profile-display-email">alex.winter@example.com</p>
+            <span class="badge badge-gold">Amazon Cognito Profile</span>
+            <h1 id="profile-page-title" class="welcome-title profile-display-name">Loading...</h1>
+            <p class="welcome-subtitle" id="profile-display-email"></p>
           </div>
         </div>
 
@@ -180,78 +180,185 @@
 
       <!-- Two-Column Profile Grid -->
       <div class="profile-grid">
-        <!-- Personal Details Form -->
-        <section class="panel-section" aria-labelledby="profile-details-heading">
-          <div class="panel-header">
-            <div>
-              <h2 id="profile-details-heading" class="panel-title">Profile Information</h2>
-              <p class="panel-subtitle">Manage your name, email, and optional phone number</p>
-            </div>
-            <span class="badge badge-green" id="profile-mode-badge">Read Only</span>
-          </div>
-
-          <div id="profile-form-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
-
-          <!-- Prepared for future AWS Cognito updateUserAttributes integration -->
-          <form id="profile-form" class="event-form" data-auth-provider="aws-cognito" novalidate>
-            <div class="form-group">
-              <label for="profile-full-name" class="form-label">Full Name</label>
-              <input
-                type="text"
-                id="profile-full-name"
-                name="fullName"
-                class="form-input"
-                autocomplete="name"
-                aria-describedby="profile-name-error"
-                readonly
-                required
-              >
-              <p id="profile-name-error" class="field-error" hidden></p>
+        <div class="profile-side-stack">
+          <!-- Personal Details Form -->
+          <section class="panel-section" aria-labelledby="profile-details-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="profile-details-heading" class="panel-title">Profile Information</h2>
+                <p class="panel-subtitle">Manage your name, email, and optional phone number</p>
+              </div>
+              <span class="badge badge-green" id="profile-mode-badge">Read Only</span>
             </div>
 
-            <div class="form-group">
-              <label for="profile-email" class="form-label">Email Address</label>
-              <input
-                type="email"
-                id="profile-email"
-                name="email"
-                class="form-input"
-                autocomplete="email"
-                aria-describedby="profile-email-error"
-                readonly
-                required
-              >
-              <p id="profile-email-error" class="field-error" hidden></p>
+            <div id="profile-form-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+            <!-- Prepared for future AWS Cognito updateUserAttributes integration -->
+            <form id="profile-form" class="event-form" data-auth-provider="aws-cognito" novalidate>
+              <div class="form-group">
+                <label for="profile-full-name" class="form-label">Full Name</label>
+                <input
+                  type="text"
+                  id="profile-full-name"
+                  name="fullName"
+                  class="form-input"
+                  autocomplete="name"
+                  aria-describedby="profile-name-error"
+                  readonly
+                  required
+                >
+                <p id="profile-name-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <label for="profile-email" class="form-label">Email Address (Amazon Cognito)</label>
+                <input
+                  type="email"
+                  id="profile-email"
+                  name="email"
+                  class="form-input"
+                  autocomplete="email"
+                  aria-describedby="profile-email-hint profile-email-error"
+                  readonly
+                  required
+                >
+                <p id="profile-email-hint" class="field-hint">
+                  Managed by Amazon Cognito (read-only). Changing your sign-in email requires Cognito verification.
+                </p>
+                <p id="profile-email-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <label for="profile-phone" class="form-label">Phone Number (Optional)</label>
+                <input
+                  type="tel"
+                  id="profile-phone"
+                  name="phone"
+                  class="form-input"
+                  placeholder="+1 (555) 000-0000"
+                  autocomplete="tel"
+                  aria-describedby="profile-phone-hint profile-phone-error"
+                  readonly
+                >
+                <p id="profile-phone-hint" class="field-hint">
+                  Optional &mdash; used only for future SMS/Cognito verification notifications.
+                </p>
+                <p id="profile-phone-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="event-form-actions">
+                <button type="button" id="cancel-profile-btn" class="btn btn-outline-dark" hidden>
+                  Cancel
+                </button>
+                <button type="submit" id="save-profile-btn" class="btn btn-primary btn-lg" disabled>
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Editable Gift Preferences Form -->
+          <section class="panel-section" id="gift-preferences-section" aria-labelledby="gift-preferences-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="gift-preferences-heading" class="panel-title">Gift Preferences</h2>
+                <p class="panel-subtitle">Help your Secret Santa match pick the perfect gift</p>
+              </div>
+              <span class="badge badge-gold">Visible to Secret Match</span>
             </div>
 
-            <div class="form-group">
-              <label for="profile-phone" class="form-label">Phone Number (Optional)</label>
-              <input
-                type="tel"
-                id="profile-phone"
-                name="phone"
-                class="form-input"
-                placeholder="+1 (555) 000-0000"
-                autocomplete="tel"
-                aria-describedby="profile-phone-hint profile-phone-error"
-                readonly
-              >
-              <p id="profile-phone-hint" class="field-hint">
-                Optional &mdash; used only for future SMS/Cognito verification notifications.
-              </p>
-              <p id="profile-phone-error" class="field-error" hidden></p>
+            <div id="gift-preferences-alert" class="form-alert" role="alert" aria-live="polite" hidden></div>
+
+            <div class="saved-preferences-card">
+              <div class="saved-preferences-header">
+                <span class="saved-preferences-title">Currently Saved Preferences</span>
+                <button type="button" id="retry-profile-load-btn" class="pref-clear-link" hidden>Retry Load</button>
+              </div>
+              <div id="saved-preferences-preview" class="saved-preferences-preview" aria-live="polite">
+                <p class="field-hint">Loading saved gift preferences...</p>
+              </div>
             </div>
 
-            <div class="event-form-actions">
-              <button type="button" id="cancel-profile-btn" class="btn btn-outline-dark" hidden>
-                Cancel
-              </button>
-              <button type="submit" id="save-profile-btn" class="btn btn-primary btn-lg" disabled>
-                Save Changes
-              </button>
-            </div>
-          </form>
-        </section>
+            <form id="gift-preferences-form" class="event-form" novalidate>
+              <div class="form-group">
+                <div class="pref-label-row">
+                  <label for="pref-favorite-colors" class="form-label">Favorite Colors</label>
+                  <button type="button" class="pref-clear-link" data-clear-pref="favoriteColors">Clear</button>
+                </div>
+                <input
+                  type="text"
+                  id="pref-favorite-colors"
+                  name="favoriteColors"
+                  class="form-input"
+                  maxlength="150"
+                  placeholder="e.g., Forest green, cream, warm gold"
+                  aria-describedby="pref-favorite-colors-error"
+                >
+                <p id="pref-favorite-colors-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <div class="pref-label-row">
+                  <label for="pref-hobbies" class="form-label">Hobbies &amp; Interests</label>
+                  <button type="button" class="pref-clear-link" data-clear-pref="hobbies">Clear</button>
+                </div>
+                <input
+                  type="text"
+                  id="pref-hobbies"
+                  name="hobbies"
+                  class="form-input"
+                  maxlength="250"
+                  placeholder="e.g., Pour-over coffee, board games, hiking"
+                  aria-describedby="pref-hobbies-error"
+                >
+                <p id="pref-hobbies-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <div class="pref-label-row">
+                  <label for="pref-gift-style" class="form-label">Preferred Gift Style</label>
+                  <button type="button" class="pref-clear-link" data-clear-pref="giftStyle">Clear</button>
+                </div>
+                <input
+                  type="text"
+                  id="pref-gift-style"
+                  name="giftStyle"
+                  class="form-input"
+                  maxlength="150"
+                  placeholder="e.g., Practical everyday items, cozy winter goods"
+                  aria-describedby="pref-gift-style-error"
+                >
+                <p id="pref-gift-style-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-group">
+                <div class="pref-label-row">
+                  <label for="pref-avoidances" class="form-label">Allergies / Avoid</label>
+                  <button type="button" class="pref-clear-link" data-clear-pref="avoidances">Clear</button>
+                </div>
+                <textarea
+                  id="pref-avoidances"
+                  name="avoidances"
+                  class="form-input"
+                  rows="2"
+                  maxlength="250"
+                  placeholder="e.g., Peanuts, strong perfumes, wool"
+                  aria-describedby="pref-avoidances-error"
+                ></textarea>
+                <p id="pref-avoidances-error" class="field-error" hidden></p>
+              </div>
+
+              <div class="event-form-actions">
+                <button type="button" id="cancel-preferences-btn" class="btn btn-outline-dark">
+                  Cancel
+                </button>
+                <button type="submit" id="save-preferences-btn" class="btn btn-primary btn-lg">
+                  Save Preferences
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
 
         <!-- Right Column: Joined Events & Account Settings -->
         <div class="profile-side-stack">

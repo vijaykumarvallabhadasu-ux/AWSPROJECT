@@ -17,29 +17,40 @@ Parameters:
     Description: Amazon Cognito App Client ID provided by Member 2
   EventsTableName:
     Type: String
+    Default: SecretSantaEvents
     Description: DynamoDB Events table name provided by Member 4
   EventsInviteIndexName:
     Type: String
+    Default: InviteCodeIndex
     Description: DynamoDB GSI name on Events.inviteCode provided by Member 4
   ParticipantsTableName:
     Type: String
+    Default: SecretSantaParticipants
     Description: DynamoDB Participants table name provided by Member 4
   ParticipantsByUserIndexName:
     Type: String
+    Default: UserEventsIndex
     Description: DynamoDB GSI name on Participants.userId provided by Member 4
   WishlistsTableName:
     Type: String
+    Default: SecretSantaWishlists
     Description: DynamoDB Wishlists table name provided by Member 4
   RestrictionsTableName:
     Type: String
+    Default: SecretSantaRestrictions
     Description: DynamoDB Restrictions table name provided by Member 4
   AssignmentsTableName:
     Type: String
+    Default: SecretSantaAssignments
     Description: DynamoDB Assignments table name provided by Member 4
+  ProfilesTableName:
+    Type: String
+    Default: SecretSantaProfiles
+    Description: DynamoDB User Profiles table name provided by Member 4
 
 Globals:
   Function:
-    Runtime: nodejs20.x
+    Runtime: nodejs24.x
     Timeout: 10
     MemorySize: 256
     Environment:
@@ -49,12 +60,23 @@ Globals:
         COGNITO_USER_POOL_ID: !Ref CognitoUserPoolId
         COGNITO_APP_CLIENT_ID: !Ref CognitoAppClientId
         EVENTS_TABLE_NAME: !Ref EventsTableName
+        EVENTS_PK: eventId
         EVENTS_INVITE_INDEX: !Ref EventsInviteIndexName
         PARTICIPANTS_TABLE_NAME: !Ref ParticipantsTableName
+        PARTICIPANTS_PK: eventId
+        PARTICIPANTS_SK: userId
         PARTICIPANTS_BY_USER_INDEX: !Ref ParticipantsByUserIndexName
         WISHLISTS_TABLE_NAME: !Ref WishlistsTableName
+        WISHLISTS_PK: eventUserKey
+        WISHLISTS_SK: giftId
         RESTRICTIONS_TABLE_NAME: !Ref RestrictionsTableName
+        RESTRICTIONS_PK: eventId
+        RESTRICTIONS_SK: restrictionId
         ASSIGNMENTS_TABLE_NAME: !Ref AssignmentsTableName
+        ASSIGNMENTS_PK: eventId
+        ASSIGNMENTS_SK: giverId
+        PROFILES_TABLE_NAME: !Ref ProfilesTableName
+        PROFILES_PK: userId
 
 Resources:
   SecretSantaHttpApi:
@@ -87,10 +109,20 @@ Resources:
     Properties:
       Handler: src/handlers/createEvent.handler
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref ParticipantsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -104,10 +136,17 @@ Resources:
     Properties:
       Handler: src/handlers/getEvents.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}/index/${ParticipantsByUserIndexName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -121,10 +160,27 @@ Resources:
     Properties:
       Handler: src/handlers/joinEvent.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref ParticipantsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}/index/${EventsInviteIndexName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:Query
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -138,10 +194,18 @@ Resources:
     Properties:
       Handler: src/handlers/getParticipants.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -155,12 +219,22 @@ Resources:
     Properties:
       Handler: src/handlers/saveWishlist.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref WishlistsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -174,14 +248,19 @@ Resources:
     Properties:
       Handler: src/handlers/getWishlist.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref WishlistsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref AssignmentsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -190,17 +269,55 @@ Resources:
             Path: /wishlist/{eventId}
             Method: GET
 
+  GetRestrictionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getRestrictions.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /restrictions
+            Method: GET
+
   SaveRestrictionsFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src/handlers/saveRestrictions.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref RestrictionsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -214,14 +331,28 @@ Resources:
     Properties:
       Handler: src/handlers/generateAssignments.handler
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref RestrictionsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AssignmentsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -235,14 +366,20 @@ Resources:
     Properties:
       Handler: src/handlers/getMyAssignment.handler
       Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref WishlistsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref AssignmentsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProfilesTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -256,14 +393,36 @@ Resources:
     Properties:
       Handler: src/handlers/handleParticipantDropout.handler
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref EventsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref ParticipantsTableName
-        - DynamoDBReadPolicy:
-            TableName: !Ref RestrictionsTableName
-        - DynamoDBCrudPolicy:
-            TableName: !Ref AssignmentsTableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:PutItem
+                - dynamodb:DeleteItem
+                - dynamodb:BatchWriteItem
+                - dynamodb:TransactWriteItems
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
       Events:
         ApiRoute:
           Type: HttpApi
@@ -271,6 +430,146 @@ Resources:
             ApiId: !Ref SecretSantaHttpApi
             Path: /participants/dropout
             Method: POST
+
+  GetEventDetailsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getEventDetails.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events/{eventId}
+            Method: GET
+
+  UpdateWishlistItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/updateWishlistItem.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /wishlist/{eventId}/{giftId}
+            Method: PUT
+
+  DeleteWishlistItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/deleteWishlistItem.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:DeleteItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /wishlist/{eventId}/{giftId}
+            Method: DELETE
+
+  GetProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/getProfile.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProfilesTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /profile
+            Method: GET
+
+  UpdateProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/updateProfile.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProfilesTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /profile
+            Method: PUT
+
+  UpdateEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/updateEvent.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${EventsTableName}'
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+              Resource:
+                - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
+      Events:
+        ApiRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SecretSantaHttpApi
+            Path: /events/{eventId}
+            Method: PUT
 
 Outputs:
   ApiBaseUrl:

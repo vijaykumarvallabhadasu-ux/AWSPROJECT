@@ -19,15 +19,23 @@ function createHandler(deps = {}) {
     const eventRecord = await repo.getEventById(eventId);
     assertOrganizer(eventRecord, caller);
 
+    if (eventRecord.status !== 'OPEN') {
+      throw createHttpError(
+        409,
+        'Secret Santa draw has already been completed for this event.',
+        'DRAW_ALREADY_COMPLETED'
+      );
+    }
+
     const participants = await repo.listEventParticipants(eventId);
     const activeIds = participants
       .filter((p) => p.status !== 'DROPPED')
       .map((p) => p.userId);
 
-    if (activeIds.length < 2) {
+    if (activeIds.length < 3) {
       throw createHttpError(
         400,
-        'At least 2 active participants are required to generate Secret Santa assignments.',
+        'At least 3 participants are required to start the draw.',
         'INSUFFICIENT_PARTICIPANTS'
       );
     }
@@ -45,14 +53,36 @@ function createHandler(deps = {}) {
       assignedAt
     }));
 
-    await repo.replaceAssignments(eventId, records);
-    await repo.updateEventStatus(eventId, 'ASSIGNED', { lastAssignedAt: assignedAt });
+    try {
+      await repo.updateEventStatus(
+        eventId,
+        'DRAW_COMPLETED',
+        { lastAssignedAt: assignedAt },
+        { expectedStatus: 'OPEN' }
+      );
+    } catch (err) {
+      if (err && (err.name === 'DrawAlreadyCompletedError' || err.statusCode === 409)) {
+        throw createHttpError(
+          409,
+          'Secret Santa draw has already been completed for this event.',
+          'DRAW_ALREADY_COMPLETED'
+        );
+      }
+      throw err;
+    }
+
+    try {
+      await repo.replaceAssignments(eventId, records);
+    } catch (err) {
+      await repo.updateEventStatus(eventId, 'OPEN').catch(() => null);
+      throw err;
+    }
 
     // Security: Do NOT return individual pairings in the response.
     return jsonResponse(200, {
-      message: 'Secret Santa assignments generated successfully.',
+      message: 'Secret Santa Draw Completed',
       eventId,
-      status: 'ASSIGNED',
+      status: 'DRAW_COMPLETED',
       participantCount: records.length,
       generatedAt: assignedAt
     });

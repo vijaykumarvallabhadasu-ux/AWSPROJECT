@@ -47,7 +47,10 @@ function createHandler(deps = {}) {
     });
 
     return jsonResponse(201, {
-      event: eventRecord
+      event: {
+        ...eventRecord,
+        participantCount: 1
+      }
     });
   });
 }

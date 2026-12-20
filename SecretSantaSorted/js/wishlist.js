@@ -1,146 +1,103 @@
 /**
- * Secret Santa, Sorted — Wishlist Management Script
- * Manages sample wishlist items, form validation, add/edit/delete workflows,
- * category filtering, total value calculation, and DynamoDB-ready API hooks.
+ * Secret Santa, Sorted — Event-Scoped Wishlist Management Script
+ * Loads the authenticated user's events, retrieves wishlists per selected event,
+ * saves via POST /wishlist, updates via PUT /wishlist/:eventId/:giftId, and
+ * deletes via DELETE /wishlist/:eventId/:giftId with full backend reload after mutations.
  */
 
 'use strict';
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   if (document.getElementById('wishlist-form')) {
+    if (window.SantaApi && typeof window.SantaApi.getAuthSession === 'function') {
+      const session = await window.SantaApi.getAuthSession();
+      if (!session) return;
+    }
     initWishlistPage();
   }
 });
 
-/**
- * Future Backend API Configuration (API Gateway + Lambda + DynamoDB).
- * Replace API_BASE_URL when backend endpoints are deployed.
- */
-const WISHLIST_API_CONFIG = {
-  baseUrl: '', // e.g. 'https://api.example.com/prod'
-  userId: 'sample-user-alex'
-};
-
-/**
- * DynamoDB-shaped sample wishlist items used until backend APIs are connected.
- * Partition key: userId | Sort key: giftId
- */
-let wishlistItems = [
-  {
-    userId: WISHLIST_API_CONFIG.userId,
-    giftId: 'gift-101',
-    name: 'Gooseneck Pour-Over Kettle',
-    description: 'Matte black 0.9L kettle for morning coffee brewing.',
-    category: 'Home & Kitchen',
-    estimatedPrice: 38.0,
-    productLink: 'https://example.com/pour-over-kettle',
-    createdAt: '2026-12-08T10:00:00Z',
-    updatedAt: '2026-12-08T10:00:00Z'
-  },
-  {
-    userId: WISHLIST_API_CONFIG.userId,
-    giftId: 'gift-102',
-    name: 'Merino Wool Winter Socks',
-    description: 'Forest green or burgundy crew socks, size M/L.',
-    category: 'Cozy & Apparel',
-    estimatedPrice: 22.5,
-    productLink: '',
-    createdAt: '2026-12-09T14:30:00Z',
-    updatedAt: '2026-12-09T14:30:00Z'
-  },
-  {
-    userId: WISHLIST_API_CONFIG.userId,
-    giftId: 'gift-103',
-    name: 'Hardcover Cozy Mystery Novel',
-    description: 'Any recent winter-themed mystery book for holiday reading.',
-    category: 'Books & Media',
-    estimatedPrice: 18.0,
-    productLink: 'https://example.com/winter-mystery-book',
-    createdAt: '2026-12-10T09:15:00Z',
-    updatedAt: '2026-12-10T09:15:00Z'
-  },
-  {
-    userId: WISHLIST_API_CONFIG.userId,
-    giftId: 'gift-104',
-    name: 'Spiced Hot Cocoa Gift Tin',
-    description: 'Peppermint or cinnamon dark hot chocolate mix.',
-    category: 'Snacks & Drinks',
-    estimatedPrice: 16.0,
-    productLink: '',
-    createdAt: '2026-12-11T16:45:00Z',
-    updatedAt: '2026-12-11T16:45:00Z'
-  }
-];
-
+let wishlistItems = [];
+let availableEvents = [];
+let selectedEventId = '';
 let activeCategoryFilter = 'all';
 
-/**
- * Backend API Adapter Layer prepared for AWS API Gateway -> Lambda -> DynamoDB.
- * Currently operates on the in-memory sample dataset.
- */
 const WishlistApi = {
-  async listItems() {
-    const response = await window.SantaApi.getWishlist();
-    if (response.mode === 'live' && Array.isArray(response.data)) {
-      wishlistItems = response.data;
+  async listUserEvents() {
+    const response = await window.SantaApi.fetchEvents();
+    const events =
+      response && response.data && Array.isArray(response.data.events)
+        ? response.data.events
+        : Array.isArray(response && response.data)
+          ? response.data
+          : [];
+    availableEvents = events;
+    return events;
+  },
+
+  async listItems(eventId) {
+    if (!eventId) {
+      wishlistItems = [];
+      return [];
     }
+    const response = await window.SantaApi.getWishlist(eventId);
+    const data = response && response.data ? response.data : {};
+    const items = Array.isArray(data.items)
+      ? data.items
+      : Array.isArray(data)
+        ? data
+        : [];
+    wishlistItems = items.map((item) => ({
+      ...item,
+      estimatedPrice: Number(item.estimatedPrice || 0),
+      productLink: item.productLink || ''
+    }));
     return [...wishlistItems];
   },
 
-  async createItem(itemPayload) {
-    const response = await window.SantaApi.addWishlistItem(itemPayload);
-    if (response.mode === 'live' && response.data) {
-      wishlistItems.unshift(response.data);
-      return response.data;
-    }
+  async addItem(eventId, itemPayload) {
+    const nextItems = [
+      ...wishlistItems.map((item) => ({
+        giftId: item.giftId,
+        name: item.name,
+        description: item.description,
+        category: item.category,
+        estimatedPrice: Number(item.estimatedPrice),
+        productLink: item.productLink || ''
+      })),
+      itemPayload
+    ];
 
-    const timestamp = new Date().toISOString();
-    const newItem = {
-      userId: WISHLIST_API_CONFIG.userId,
-      giftId: `gift-${Date.now()}`,
-      ...itemPayload,
-      createdAt: timestamp,
-      updatedAt: timestamp
-    };
-    wishlistItems.unshift(newItem);
-    return newItem;
+    const response = await window.SantaApi.saveWishlist(eventId, nextItems);
+    const saved =
+      response && response.data && response.data.wishlist
+        ? response.data.wishlist
+        : response && response.data;
+    return saved;
   },
 
-  async updateItem(giftId, updates) {
-    const response = await window.SantaApi.updateWishlistItem(giftId, updates);
-    if (response.mode === 'live' && response.data) {
-      const idx = wishlistItems.findIndex((item) => item.giftId === giftId);
-      if (idx !== -1) wishlistItems[idx] = response.data;
-      return response.data;
-    }
-
-    const index = wishlistItems.findIndex((item) => item.giftId === giftId);
-    if (index === -1) return null;
-
-    wishlistItems[index] = {
-      ...wishlistItems[index],
-      ...updates,
-      updatedAt: new Date().toISOString()
-    };
-    return wishlistItems[index];
+  async updateItem(eventId, giftId, updates) {
+    const response = await window.SantaApi.updateWishlistItem(eventId, giftId, updates);
+    return (response && response.data && response.data.item) || (response && response.data);
   },
 
-  async deleteItem(giftId) {
-    await window.SantaApi.deleteWishlistItem(giftId);
-    wishlistItems = wishlistItems.filter((item) => item.giftId !== giftId);
+  async deleteItem(eventId, giftId) {
+    await window.SantaApi.deleteWishlistItem(eventId, giftId);
     return true;
   }
 };
 
 /**
- * Initializes the wishlist form, category filters, and initial card rendering.
+ * Initializes event selector, wishlist form, category filters, and persisted card rendering.
  */
 async function initWishlistPage() {
   const { setFieldError, clearFieldError, showFormAlert, hideFormAlert, showToast } = window.SantaUI;
 
   const form = document.getElementById('wishlist-form');
+  const eventSelect = document.getElementById('wishlist-event-select');
   const focusBtn = document.getElementById('focus-add-gift-btn');
   const cancelEditBtn = document.getElementById('cancel-gift-edit-btn');
+  const saveBtn = document.getElementById('save-gift-btn');
   const alertEl = document.getElementById('wishlist-form-alert');
 
   const fields = {
@@ -161,7 +118,11 @@ async function initWishlistPage() {
   };
 
   const resetFormMode = () => {
+    const preservedEventId = selectedEventId;
     form.reset();
+    if (eventSelect && preservedEventId) {
+      eventSelect.value = preservedEventId;
+    }
     fields.editingId.value = '';
     hideFormAlert(alertEl);
     ['name', 'description', 'category', 'price', 'link'].forEach((key) =>
@@ -171,17 +132,24 @@ async function initWishlistPage() {
     const heading = document.getElementById('gift-form-heading');
     const subtitle = document.getElementById('gift-form-subtitle');
     const badge = document.getElementById('gift-form-badge');
-    const saveBtn = document.getElementById('save-gift-btn');
 
     if (heading) heading.textContent = 'Add a Gift';
-    if (subtitle) subtitle.textContent = 'Add an item to your holiday wishlist';
+    if (subtitle) subtitle.textContent = 'Add an item to your selected event wishlist';
     if (badge) badge.textContent = 'New Gift';
-    if (saveBtn) saveBtn.textContent = 'Add Gift';
+    if (saveBtn) {
+      delete saveBtn.dataset.originalLabel;
+      saveBtn.textContent = 'Add Gift';
+      saveBtn.disabled = !selectedEventId;
+    }
     if (cancelEditBtn) cancelEditBtn.hidden = true;
   };
 
   const validateGiftForm = () => {
     let valid = true;
+
+    if (!selectedEventId) {
+      valid = false;
+    }
 
     const name = fields.name.value.trim();
     if (!name) {
@@ -275,9 +243,23 @@ async function initWishlistPage() {
     });
   }
 
+  if (eventSelect) {
+    eventSelect.addEventListener('change', async () => {
+      selectedEventId = eventSelect.value;
+      resetFormMode();
+      activeCategoryFilter = 'all';
+      await refreshWishlistView();
+    });
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     hideFormAlert(alertEl);
+
+    if (!selectedEventId) {
+      showFormAlert(alertEl, 'error', 'Please select or join an event before saving a wishlist item.');
+      return;
+    }
 
     if (!validateGiftForm()) {
       showFormAlert(alertEl, 'error', 'Please complete all required fields correctly.');
@@ -295,7 +277,6 @@ async function initWishlistPage() {
     };
 
     const editingId = fields.editingId.value;
-    const saveBtn = document.getElementById('save-gift-btn');
     window.SantaUI.setButtonLoading(
       saveBtn,
       true,
@@ -304,31 +285,110 @@ async function initWishlistPage() {
 
     try {
       if (editingId) {
-        await WishlistApi.updateItem(editingId, payload);
+        await WishlistApi.updateItem(selectedEventId, editingId, payload);
         resetFormMode();
+        await refreshWishlistView();
         showFormAlert(alertEl, 'success', `"${payload.name}" updated on your wishlist!`);
         showToast(`Updated "${payload.name}"!`);
       } else {
-        await WishlistApi.createItem(payload);
+        await WishlistApi.addItem(selectedEventId, payload);
         resetFormMode();
         activeCategoryFilter = 'all';
-        showFormAlert(alertEl, 'success', `"${payload.name}" added to your wishlist!`);
-        showToast(`Added "${payload.name}"!`);
+        await refreshWishlistView();
+        showFormAlert(alertEl, 'success', `"${payload.name}" saved to your event wishlist!`);
+        showToast(`Saved "${payload.name}"!`);
       }
-
-      await refreshWishlistView();
     } catch (error) {
       showFormAlert(
         alertEl,
         'error',
-        error.message || 'Could not save wishlist item. Please try again.'
+        (error && error.message) || 'Could not save wishlist item. Please try again.'
       );
     } finally {
       window.SantaUI.setButtonLoading(saveBtn, false);
+      if (saveBtn && !selectedEventId) {
+        saveBtn.disabled = true;
+      }
     }
   });
 
-  await refreshWishlistView();
+  await loadWishlistEvents();
+}
+
+/**
+ * Loads authenticated user events into #wishlist-event-select and loads the selected wishlist.
+ */
+async function loadWishlistEvents() {
+  const eventSelect = document.getElementById('wishlist-event-select');
+  const saveBtn = document.getElementById('save-gift-btn');
+  const alertEl = document.getElementById('wishlist-form-alert');
+  const grid = document.getElementById('wishlist-cards-grid');
+
+  if (grid) {
+    grid.innerHTML = '<p class="events-empty">Loading your events and wishlist...</p>';
+  }
+  if (saveBtn) saveBtn.disabled = true;
+
+  try {
+    const events = await WishlistApi.listUserEvents();
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedEventId = urlParams.get('eventId');
+
+    if (eventSelect) {
+      eventSelect.innerHTML = '';
+      if (events.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No events found — create or join an event first';
+        eventSelect.appendChild(opt);
+        eventSelect.disabled = true;
+      } else {
+        eventSelect.disabled = false;
+        events.forEach((evt) => {
+          const opt = document.createElement('option');
+          opt.value = evt.eventId;
+          const roleLabel = evt.role === 'HOST' ? 'Host' : 'Joined';
+          opt.textContent = `${evt.name} (${roleLabel} • ${evt.eventDate || ''})`;
+          eventSelect.appendChild(opt);
+        });
+      }
+    }
+
+    if (events.length === 0) {
+      selectedEventId = '';
+      wishlistItems = [];
+      updateWishlistSummary([]);
+      renderCategoryFilters([]);
+      if (grid) {
+        grid.innerHTML =
+          '<p class="events-empty">You have not joined or created any Secret Santa events yet. Visit the Dashboard to create or join an event first.</p>';
+      }
+      if (saveBtn) saveBtn.disabled = true;
+      return;
+    }
+
+    const matchingEvent =
+      requestedEventId && events.find((evt) => evt.eventId === requestedEventId);
+    selectedEventId = matchingEvent ? matchingEvent.eventId : events[0].eventId;
+    if (eventSelect) eventSelect.value = selectedEventId;
+    if (saveBtn) saveBtn.disabled = false;
+
+    await refreshWishlistView();
+  } catch (error) {
+    selectedEventId = '';
+    wishlistItems = [];
+    updateWishlistSummary([]);
+    renderCategoryFilters([]);
+    if (eventSelect) {
+      eventSelect.innerHTML = '<option value="">Unable to load events</option>';
+      eventSelect.disabled = true;
+    }
+    const msg = (error && error.message) || 'Unable to load your events.';
+    window.SantaUI.showFormAlert(alertEl, 'error', msg);
+    if (grid) {
+      grid.innerHTML = `<p class="events-empty">${window.SantaUI.escapeHtml(msg)}</p>`;
+    }
+  }
 }
 
 /**
@@ -355,7 +415,10 @@ function startEditGift(giftId) {
   if (heading) heading.textContent = 'Edit Gift';
   if (subtitle) subtitle.textContent = `Updating "${item.name}"`;
   if (badge) badge.textContent = 'Editing';
-  if (saveBtn) saveBtn.textContent = 'Save Changes';
+  if (saveBtn) {
+    delete saveBtn.dataset.originalLabel;
+    saveBtn.textContent = 'Save Changes';
+  }
   if (cancelEditBtn) cancelEditBtn.hidden = false;
 
   document.getElementById('gift-form-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -363,15 +426,20 @@ function startEditGift(giftId) {
 }
 
 /**
- * Deletes a wishlist item and refreshes totals and cards.
+ * Deletes a wishlist item on the backend and reloads the persisted list.
  * @param {string} giftId
+ * @param {HTMLButtonElement|null} triggerBtn
  */
-async function handleDeleteGift(giftId) {
+async function handleDeleteGift(giftId, triggerBtn) {
   const target = wishlistItems.find((entry) => entry.giftId === giftId);
-  if (!target) return;
+  if (!target || !selectedEventId) return;
+
+  const alertEl = document.getElementById('wishlist-form-alert');
+  window.SantaUI.hideFormAlert(alertEl);
+  window.SantaUI.setButtonLoading(triggerBtn, true, 'Deleting...');
 
   try {
-    await WishlistApi.deleteItem(giftId);
+    await WishlistApi.deleteItem(selectedEventId, giftId);
 
     const editingInput = document.getElementById('editing-gift-id');
     if (editingInput && editingInput.value === giftId) {
@@ -381,21 +449,47 @@ async function handleDeleteGift(giftId) {
     await refreshWishlistView();
     window.SantaUI.showToast(`Removed "${target.name}" from your wishlist.`);
   } catch (error) {
-    window.SantaUI.showToast(error.message || 'Unable to delete gift item.');
+    const msg = (error && error.message) || 'Unable to delete gift item.';
+    window.SantaUI.showFormAlert(alertEl, 'error', msg);
+    window.SantaUI.showToast(msg);
+    window.SantaUI.setButtonLoading(triggerBtn, false);
   }
 }
 
 /**
- * Fetches items from the API layer and updates summary totals, filters, and cards.
+ * Fetches persisted items for the selected event and updates summary totals, filters, and cards.
  */
 async function refreshWishlistView() {
+  const grid = document.getElementById('wishlist-cards-grid');
+  const alertEl = document.getElementById('wishlist-form-alert');
+
+  if (!selectedEventId) {
+    wishlistItems = [];
+    updateWishlistSummary([]);
+    renderCategoryFilters([]);
+    renderWishlistCards([]);
+    return;
+  }
+
+  if (grid) {
+    grid.innerHTML = '<p class="events-empty">Loading wishlist...</p>';
+  }
+
   try {
-    const items = await WishlistApi.listItems();
+    const items = await WishlistApi.listItems(selectedEventId);
     updateWishlistSummary(items);
     renderCategoryFilters(items);
     renderWishlistCards(items);
   } catch (error) {
-    window.SantaUI.showToast(error.message || 'Unable to load wishlist items.');
+    wishlistItems = [];
+    updateWishlistSummary([]);
+    renderCategoryFilters([]);
+    const msg = (error && error.message) || 'Unable to load wishlist items.';
+    window.SantaUI.showFormAlert(alertEl, 'error', msg);
+    window.SantaUI.showToast(msg);
+    if (grid) {
+      grid.innerHTML = `<p class="events-empty">${window.SantaUI.escapeHtml(msg)}</p>`;
+    }
   }
 }
 
@@ -421,7 +515,7 @@ function renderCategoryFilters(items) {
   const container = document.getElementById('wishlist-category-filters');
   if (!container) return;
 
-  const categories = ['all', ...new Set(items.map((item) => item.category))];
+  const categories = ['all', ...new Set(items.map((item) => item.category).filter(Boolean))];
   if (!categories.includes(activeCategoryFilter)) {
     activeCategoryFilter = 'all';
   }
@@ -463,7 +557,7 @@ function renderWishlistCards(items) {
     const emptyEl = document.createElement('p');
     emptyEl.className = 'events-empty';
     emptyEl.textContent =
-      'No gifts in your wishlist yet. Use the form on the left to add your first holiday gift idea!';
+      'No gifts saved for this event yet. Use the form on the left to add your first holiday gift idea!';
     grid.appendChild(emptyEl);
     return;
   }
@@ -511,7 +605,7 @@ function renderWishlistCards(items) {
 
   grid.querySelectorAll('[data-delete-gift]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      handleDeleteGift(btn.getAttribute('data-delete-gift'));
+      handleDeleteGift(btn.getAttribute('data-delete-gift'), btn);
     });
   });
 }

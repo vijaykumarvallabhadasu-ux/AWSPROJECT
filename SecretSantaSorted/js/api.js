@@ -20,7 +20,7 @@
  * before js/api.js loads (e.g., via Amplify environment build configuration).
  */
 const DEFAULT_API_CONFIG = {
-  apiBaseUrl: '<API_GATEWAY_BASE_URL>',
+  apiBaseUrl: 'https://zask0e5xp8.execute-api.eu-north-1.amazonaws.com',
   localApiBaseUrl: 'http://127.0.0.1:4500',
   requestTimeoutMs: 10000,
   cognito: {
@@ -535,8 +535,10 @@ function isPlaceholderValue(value) {
  * @returns {string}
  */
 function resolveApiBaseUrl() {
-  if (!isPlaceholderValue(API_CONFIG.apiBaseUrl)) {
-    return API_CONFIG.apiBaseUrl;
+  const explicitOverride =
+    typeof window !== 'undefined' && window.SANTA_CONFIG && window.SANTA_CONFIG.apiBaseUrl;
+  if (explicitOverride !== undefined && String(explicitOverride).trim() !== '') {
+    return String(explicitOverride).trim();
   }
 
   const host =

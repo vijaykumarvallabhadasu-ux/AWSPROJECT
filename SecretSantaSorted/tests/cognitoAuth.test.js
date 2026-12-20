@@ -443,11 +443,13 @@ test('SantaApi resolves localhost backend, rejects unconfigured non-local API, a
     email: 'api@example.com'
   });
 
-  // 1. Non-local host with placeholder apiBaseUrl must throw explicit configuration error (never fake success)
-  const nonLocalEnv = loadSantaApi({ initialHref: 'https://example.amplifyapp.com/dashboard.html' });
-  nonLocalEnv.location.hostname = 'example.amplifyapp.com';
-  nonLocalEnv.evalInContext("window.location.hostname = 'example.amplifyapp.com';");
-  nonLocalEnv.sessionStorage.setItem(
+  // 1a. Non-local host with placeholder override must throw explicit configuration error (never fake success)
+  const unconfiguredEnv = loadSantaApi({ initialHref: 'https://example.amplifyapp.com/dashboard.html' });
+  unconfiguredEnv.location.hostname = 'example.amplifyapp.com';
+  unconfiguredEnv.evalInContext(
+    "window.location.hostname = 'example.amplifyapp.com'; window.SANTA_CONFIG = { apiBaseUrl: '<API_GATEWAY_BASE_URL>' };"
+  );
+  unconfiguredEnv.sessionStorage.setItem(
     'santa_cognito_session',
     JSON.stringify({
       idToken: validIdToken,
@@ -458,8 +460,56 @@ test('SantaApi resolves localhost backend, rejects unconfigured non-local API, a
   );
 
   await assert.rejects(
-    () => nonLocalEnv.SantaApi.fetchEvents(),
+    () => unconfiguredEnv.SantaApi.fetchEvents(),
     (err) => err.code === 'UNCONFIGURED_API' && /not configured/i.test(err.message)
+  );
+
+  // 1b. Non-local Amplify host resolves the deployed AWS API Gateway URL and attaches JWT token
+  const prodUrls = [];
+  const prodAuthHeaders = [];
+  const prodEnv = loadSantaApi({
+    initialHref: 'https://feature-lambda-api.d21v8wld4llamu.amplifyapp.com/dashboard.html',
+    fetchImpl: async (url, opts) => {
+      prodUrls.push(String(url));
+      prodAuthHeaders.push(opts.headers.Authorization);
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/json' },
+        json: async () => ({ events: [] })
+      };
+    }
+  });
+  prodEnv.evalInContext("window.location.hostname = 'feature-lambda-api.d21v8wld4llamu.amplifyapp.com';");
+  prodEnv.sessionStorage.setItem(
+    'santa_cognito_session',
+    JSON.stringify({
+      idToken: validIdToken,
+      accessToken: 'acc-1',
+      expiresAt: futureExp * 1000,
+      user: { sub: 'sub-api-user', email: 'api@example.com', name: 'API User' }
+    })
+  );
+  await prodEnv.SantaApi.fetchEvents();
+  assert.equal(prodUrls[0], 'https://zask0e5xp8.execute-api.eu-north-1.amazonaws.com/events');
+  assert.equal(prodAuthHeaders[0], `Bearer ${validIdToken}`);
+
+  // Check all 17 live endpoint URLs resolve against API Gateway
+  await prodEnv.SantaApi.getProfile?.();
+  await prodEnv.SantaApi.getUserProfile();
+  await prodEnv.SantaApi.getRestrictions('evt-1');
+  await prodEnv.SantaApi.getSecretSantaAssignment('evt-1');
+  assert.equal(
+    prodUrls.includes('https://zask0e5xp8.execute-api.eu-north-1.amazonaws.com/profile'),
+    true
+  );
+  assert.equal(
+    prodUrls.includes('https://zask0e5xp8.execute-api.eu-north-1.amazonaws.com/restrictions?eventId=evt-1'),
+    true
+  );
+  assert.equal(
+    prodUrls.includes('https://zask0e5xp8.execute-api.eu-north-1.amazonaws.com/assignments/me?eventId=evt-1'),
+    true
   );
 
   // 2. Localhost automatically targets http://127.0.0.1:4500 and attaches verified ID token

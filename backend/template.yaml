@@ -80,8 +80,10 @@ Globals:
 
 Resources:
   SecretSantaHttpApi:
-    Type: AWS::Serverless::HttpApi
+    Type: AWS::ApiGatewayV2::Api
     Properties:
+      Name: !Sub '${AWS::StackName}-HttpApi'
+      ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
           - !Ref AllowedOrigin
@@ -94,15 +96,45 @@ Resources:
           - PUT
           - DELETE
           - OPTIONS
-      Auth:
-        DefaultAuthorizer: CognitoJwtAuthorizer
-        Authorizers:
-          CognitoJwtAuthorizer:
-            IdentitySource: '$request.header.Authorization'
-            JwtConfiguration:
-              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}'
-              audience:
-                - !Ref CognitoAppClientId
+
+  HttpApiStageManagerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src/handlers/httpApiStageCustomResource.handler
+      Timeout: 30
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - apigateway:GET
+                - apigateway:POST
+                - apigateway:PUT
+                - apigateway:PATCH
+                - apigateway:DELETE
+              Resource:
+                - !Sub 'arn:aws:apigateway:${AWS::Region}::/apis/${SecretSantaHttpApi}/stages'
+                - !Sub 'arn:aws:apigateway:${AWS::Region}::/apis/${SecretSantaHttpApi}/stages/*'
+
+  SecretSantaHttpApiDefaultStage:
+    Type: Custom::HttpApiStage
+    Properties:
+      ServiceToken: !GetAtt HttpApiStageManagerFunction.Arn
+      ApiId: !Ref SecretSantaHttpApi
+      StageName: '$default'
+      AutoDeploy: true
+
+  CognitoJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      AuthorizerType: JWT
+      Name: CognitoJwtAuthorizer
+      IdentitySource:
+        - '$request.header.Authorization'
+      JwtConfiguration:
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${CognitoUserPoolId}'
+        Audience:
+          - !Ref CognitoAppClientId
 
   CreateEventFunction:
     Type: AWS::Serverless::Function
@@ -123,13 +155,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events
-            Method: POST
 
   GetEventsFunction:
     Type: AWS::Serverless::Function
@@ -147,13 +172,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}/index/${ParticipantsByUserIndexName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events
-            Method: GET
 
   JoinEventFunction:
     Type: AWS::Serverless::Function
@@ -181,13 +199,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events/join
-            Method: POST
 
   GetParticipantsFunction:
     Type: AWS::Serverless::Function
@@ -206,13 +217,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events/{eventId}/participants
-            Method: GET
 
   SaveWishlistFunction:
     Type: AWS::Serverless::Function
@@ -235,13 +239,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /wishlist
-            Method: POST
 
   GetWishlistFunction:
     Type: AWS::Serverless::Function
@@ -261,13 +258,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /wishlist/{eventId}
-            Method: GET
 
   GetRestrictionsFunction:
     Type: AWS::Serverless::Function
@@ -285,13 +275,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /restrictions
-            Method: GET
 
   SaveRestrictionsFunction:
     Type: AWS::Serverless::Function
@@ -318,13 +301,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${RestrictionsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /restrictions
-            Method: POST
 
   GenerateAssignmentsFunction:
     Type: AWS::Serverless::Function
@@ -353,13 +329,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /assignments/generate
-            Method: POST
 
   GetMyAssignmentFunction:
     Type: AWS::Serverless::Function
@@ -380,13 +349,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /assignments/me
-            Method: GET
 
   HandleParticipantDropoutFunction:
     Type: AWS::Serverless::Function
@@ -423,13 +385,6 @@ Resources:
                 - dynamodb:TransactWriteItems
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${AssignmentsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /participants/dropout
-            Method: POST
 
   GetEventDetailsFunction:
     Type: AWS::Serverless::Function
@@ -448,13 +403,6 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events/{eventId}
-            Method: GET
 
   UpdateWishlistItemFunction:
     Type: AWS::Serverless::Function
@@ -473,13 +421,6 @@ Resources:
                 - dynamodb:UpdateItem
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /wishlist/{eventId}/{giftId}
-            Method: PUT
 
   DeleteWishlistItemFunction:
     Type: AWS::Serverless::Function
@@ -498,13 +439,6 @@ Resources:
                 - dynamodb:DeleteItem
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${WishlistsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /wishlist/{eventId}/{giftId}
-            Method: DELETE
 
   GetProfileFunction:
     Type: AWS::Serverless::Function
@@ -517,13 +451,6 @@ Resources:
                 - dynamodb:GetItem
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProfilesTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /profile
-            Method: GET
 
   UpdateProfileFunction:
     Type: AWS::Serverless::Function
@@ -538,13 +465,6 @@ Resources:
                 - dynamodb:UpdateItem
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ProfilesTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /profile
-            Method: PUT
 
   UpdateEventFunction:
     Type: AWS::Serverless::Function
@@ -563,13 +483,449 @@ Resources:
                 - dynamodb:Query
               Resource:
                 - !Sub 'arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ParticipantsTableName}'
-      Events:
-        ApiRoute:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SecretSantaHttpApi
-            Path: /events/{eventId}
-            Method: PUT
+
+  # Native API Gateway v2 Integrations, Routes & Lambda Invoke Permissions (tag-free)
+  CreateEventIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateEventFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  CreateEventRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /events'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${CreateEventIntegration}'
+
+  CreateEventFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt CreateEventFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetEventsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetEventsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetEventsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /events'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetEventsIntegration}'
+
+  GetEventsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetEventsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  JoinEventIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt JoinEventFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  JoinEventRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /events/join'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${JoinEventIntegration}'
+
+  JoinEventFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt JoinEventFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetParticipantsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetParticipantsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetParticipantsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /events/{eventId}/participants'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetParticipantsIntegration}'
+
+  GetParticipantsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetParticipantsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  SaveWishlistIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SaveWishlistFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  SaveWishlistRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /wishlist'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${SaveWishlistIntegration}'
+
+  SaveWishlistFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt SaveWishlistFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetWishlistIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetWishlistFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetWishlistRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /wishlist/{eventId}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetWishlistIntegration}'
+
+  GetWishlistFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetWishlistFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetRestrictionsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetRestrictionsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetRestrictionsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /restrictions'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetRestrictionsIntegration}'
+
+  GetRestrictionsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetRestrictionsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  SaveRestrictionsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SaveRestrictionsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  SaveRestrictionsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /restrictions'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${SaveRestrictionsIntegration}'
+
+  SaveRestrictionsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt SaveRestrictionsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GenerateAssignmentsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GenerateAssignmentsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GenerateAssignmentsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /assignments/generate'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GenerateAssignmentsIntegration}'
+
+  GenerateAssignmentsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GenerateAssignmentsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetMyAssignmentIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetMyAssignmentFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetMyAssignmentRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /assignments/me'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetMyAssignmentIntegration}'
+
+  GetMyAssignmentFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetMyAssignmentFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  HandleParticipantDropoutIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt HandleParticipantDropoutFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  HandleParticipantDropoutRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'POST /participants/dropout'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${HandleParticipantDropoutIntegration}'
+
+  HandleParticipantDropoutFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt HandleParticipantDropoutFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetEventDetailsIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetEventDetailsFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetEventDetailsRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /events/{eventId}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetEventDetailsIntegration}'
+
+  GetEventDetailsFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetEventDetailsFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  UpdateWishlistItemIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt UpdateWishlistItemFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  UpdateWishlistItemRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'PUT /wishlist/{eventId}/{giftId}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${UpdateWishlistItemIntegration}'
+
+  UpdateWishlistItemFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt UpdateWishlistItemFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  DeleteWishlistItemIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt DeleteWishlistItemFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  DeleteWishlistItemRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'DELETE /wishlist/{eventId}/{giftId}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${DeleteWishlistItemIntegration}'
+
+  DeleteWishlistItemFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt DeleteWishlistItemFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  GetProfileIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt GetProfileFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  GetProfileRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'GET /profile'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${GetProfileIntegration}'
+
+  GetProfileFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt GetProfileFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  UpdateProfileIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt UpdateProfileFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  UpdateProfileRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'PUT /profile'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${UpdateProfileIntegration}'
+
+  UpdateProfileFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt UpdateProfileFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
+
+  UpdateEventIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt UpdateEventFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  UpdateEventRoute:
+    Type: AWS::ApiGatewayV2::Route
+    DependsOn: SecretSantaHttpApiDefaultStage
+    Properties:
+      ApiId: !Ref SecretSantaHttpApi
+      RouteKey: 'PUT /events/{eventId}'
+      AuthorizationType: JWT
+      AuthorizerId: !Ref CognitoJwtAuthorizer
+      Target: !Sub 'integrations/${UpdateEventIntegration}'
+
+  UpdateEventFunctionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt UpdateEventFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SecretSantaHttpApi}/*/*'
 
 Outputs:
   ApiBaseUrl:
